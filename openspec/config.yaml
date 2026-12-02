@@ -1,0 +1,43 @@
+schema: spec-driven
+
+context: |
+  Proyecto: Extensión de VS Code / Antigravity IDE en TypeScript (strict) integrada con Targetprocess REST API v1 (instancia por defecto: https://ptxit.tpondemand.com) para visualizar trabajo asignado y servir como puente para flujos Spec-Driven Development (SDD).
+  Idioma: Todos los artefactos OpenSpec, títulos de comandos, vistas, tooltips y mensajes de estado/error deben escribirse en español.
+
+  Estándares de Arquitectura Limpia (obligatorios):
+  - Separación estricta de capas y responsabilidades:
+    1. Modelos de dominio (`src/domain/`): Tipos, entidades y errores de dominio puros sin dependencia de la API de `vscode` ni del transporte HTTP.
+    2. `SecretAuthService` (`src/auth/`): Único componente responsable de almacenar, recuperar y eliminar el `API_KEY` y gestionar la configuración de conexión.
+    3. `TargetprocessClient` (`src/client/`): Cliente REST desacoplado de `vscode`, responsable de validar URLs HTTPS, ejecutar peticiones HTTP, mapear DTOs a modelos de dominio y sanitizar errores.
+    4. `TreeDataProvider` (`src/views/`): Capa de presentación para el Activity Bar de VS Code; consume servicios inyectados sin ejecutar llamadas HTTP directas ni acceder a secretos.
+    5. `extension.ts`: Composition root únicamente (inyección de dependencias, registro de comandos y vistas).
+  - Ningún módulo de dominio o cliente HTTP debe importar `vscode` para facilitar pruebas unitarias aisladas.
+
+  Reglas de Seguridad Estricta (no negociables):
+  - El `API_KEY` (Access Token de Targetprocess) debe almacenarse ÚNICAMENTE en `vscode.SecretStorage` (`context.secrets`). Prohibido guardarlo en `workspaceState`, `globalState`, `settings.json` o archivos locales.
+  - Prohibido registrar tokens, cabeceras de autenticación o URLs con parámetros sensibles (como `access_token`) en `OutputChannel`, consola o notificaciones. Todo error HTTP o excepción debe pasar por un sanitizador antes de mostrarse o loguearse.
+  - Exigir `HTTPS` estricto en la URL base de la instancia y validar su formato sintáctico y esquema antes de conectar o guardar.
+  - Respetar estrictamente el modo solo lectura (`GET`) en los specs donde no se autoricen mutaciones hacia Targetprocess.
+
+rules:
+  proposal:
+    - Declarar explícitamente la sección de "Fuera de alcance" (Non-goals), incluyendo operaciones de escritura si el spec es solo lectura.
+    - Indicar explícitamente las garantías de seguridad que cubre el cambio.
+  specs:
+    - Escribir todos los requisitos y escenarios en formato RFC 2119 / Given-When-Then en español.
+    - Incluir escenarios verificables para seguridad (SecretStorage exclusivo, rechazo de HTTP/URLs inválidas, sanitización de errores sin fugas de token) y estados de UI (no configurado, vacío, error).
+  design:
+    - Documentar la arquitectura por capas y los contratos de interfaz entre `SecretAuthService`, `TargetprocessClient`, `TreeDataProvider` y modelos de dominio.
+    - Especificar la estrategia de sanitización de errores/logs, validación de URLs HTTPS y construcción resiliente de la jerarquía.
+  tasks:
+    - Organizar las tareas por capa arquitectónica (scaffolding, dominio, auth, cliente HTTP, TreeView, wiring y pruebas).
+    - Incluir tareas explícitas de pruebas unitarias para validación HTTPS, sanitización de secretos, `SecretAuthService`, `TargetprocessClient` y `TreeDataProvider`.
+
+operations:
+  apply:
+    guidance:
+      - Verificar antes de finalizar que ningún secreto se almacena fuera de `vscode.SecretStorage` ni se expone en logs o mensajes de error.
+      - Ejecutar compilación TypeScript (`tsc --noEmit`) y suite de pruebas unitarias antes de marcar tareas como completadas.
+  archive:
+    guidance:
+      - Resumir el resultado del archivado y las specs sincronizadas antes de concluir.

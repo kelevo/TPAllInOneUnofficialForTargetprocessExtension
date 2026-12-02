@@ -1,0 +1,1141 @@
+export interface DetailHtmlOptions {
+  readonly cspSource: string;
+  readonly nonce: string;
+}
+
+/**
+ * Construye el HTML del panel de detalle de solo lectura en el editor
+ * replicando `Tab_asignaciones_detalle.png`, incluyendo:
+ * - Lista de `Tasks relacionadas` (clickeables) cuando la entidad es `Feature`
+ * - Lista de `Comentarios` con nombre de autor y HTML sanitizado en `Task` / `Bug` / `UserStory`
+ * - Color de acento del tema activo en íconos, badges y enlaces
+ * - CSP estricta con `nonce` y cero atributos `style=""` inline.
+ */
+export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
+  const { cspSource, nonce } = options;
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${cspSource} https:; style-src ${cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detalle de Targetprocess</title>
+  <style nonce="${nonce}">
+    :root {
+      --tp-bg: var(--vscode-editor-background);
+      --tp-surface: var(--vscode-sideBar-background, var(--vscode-editor-background));
+      --tp-fg: var(--vscode-editor-foreground);
+      --tp-muted: var(--vscode-descriptionForeground);
+      --tp-accent: var(--vscode-activityBarBadge-background, var(--vscode-focusBorder, var(--vscode-textLink-foreground, var(--vscode-button-background))));
+      --tp-accent-fg: var(--vscode-activityBarBadge-foreground, var(--vscode-button-foreground, #ffffff));
+      --tp-border: var(--vscode-panel-border, rgba(160, 160, 180, 0.28));
+      --tp-badge-bg: var(--vscode-badge-background, rgba(140, 140, 165, 0.25));
+      --tp-badge-fg: var(--vscode-badge-foreground, var(--tp-fg));
+      --tp-link: var(--tp-accent);
+      --tp-hover: var(--vscode-list-hoverBackground);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 22px 28px;
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size, 13px);
+      color: var(--tp-fg);
+      background: var(--tp-bg);
+      max-width: 820px;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .type-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--tp-badge-bg);
+      color: var(--tp-badge-fg);
+      flex-shrink: 0;
+    }
+
+    .stage-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .detail-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--tp-accent);
+      cursor: pointer;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      opacity: 0.9;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      opacity: 1;
+      background: var(--tp-hover);
+    }
+
+    .meta-table {
+      display: grid;
+      grid-template-columns: 125px 1fr;
+      gap: 9px 14px;
+      padding: 16px 0;
+      font-size: 12.5px;
+      border-bottom: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+    }
+
+    .meta-label {
+      color: var(--tp-fg);
+      font-weight: 500;
+    }
+
+    .meta-value {
+      color: var(--tp-muted);
+      word-break: break-word;
+    }
+
+    .external-row {
+      padding: 16px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .copy-md-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-md-btn:hover {
+      background: var(--tp-hover);
+    }
+
+    .copy-md-icon {
+      width: 14px;
+      height: 14px;
+      color: var(--tp-accent);
+      flex-shrink: 0;
+    }
+
+    .external-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--tp-link);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+
+    .external-icon {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .external-link:hover {
+      text-decoration: underline;
+    }
+
+    .description-box {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--tp-fg);
+      word-break: break-word;
+      padding-bottom: 16px;
+    }
+
+    .description-box a {
+      color: var(--tp-link);
+    }
+
+    .section-block {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid color-mix(in srgb, var(--tp-accent) 40%, var(--tp-border));
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--tp-fg);
+      margin: 0;
+    }
+
+    .related-tasks-list, .comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .related-task-card {
+      width: 100%;
+      text-align: left;
+      background: var(--tp-surface);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-fg) 20%, transparent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .related-task-card:hover {
+      border-color: var(--tp-accent);
+      background: var(--tp-hover);
+    }
+
+    .task-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .task-id {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--tp-accent);
+      flex-shrink: 0;
+    }
+
+    .task-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--tp-muted);
+    }
+
+    .comment-card {
+      background: var(--tp-surface);
+      border: 1px solid color-mix(in srgb, var(--tp-fg) 18%, transparent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .comment-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .comment-author-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .comment-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--tp-accent) 24%, var(--tp-badge-bg));
+      color: var(--tp-accent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .comments-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .comments-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sort-select {
+      background: var(--tp-surface);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 50%, var(--tp-border));
+      border-radius: 999px;
+      padding: 4px 26px 4px 12px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .composer-target-hint {
+      font-size: 11px;
+      color: var(--tp-muted);
+      font-weight: 600;
+    }
+
+    .generate-ai-btn {
+      margin-left: auto;
+      background: color-mix(in srgb, var(--tp-accent) 18%, var(--tp-bg));
+      color: var(--tp-accent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .generate-ai-btn:hover {
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+    }
+
+    .generate-ai-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .state-control-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .state-select {
+      background: var(--tp-surface);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 999px;
+      padding: 3px 26px 3px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .state-save-btn {
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+      border: none;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .state-save-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .cf-details {
+      margin-top: 16px;
+      background: var(--tp-surface);
+      border: 1px solid var(--tp-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .cf-summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--tp-fg);
+      user-select: none;
+    }
+
+    .cf-grid {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 8px 14px;
+      align-items: start;
+      font-size: 12px;
+    }
+
+    .cf-name {
+      color: var(--tp-muted);
+      font-weight: 600;
+      padding-top: 3px;
+    }
+
+    .cf-value {
+      color: var(--tp-fg);
+      word-break: break-word;
+    }
+
+    .cf-textarea {
+      width: 100%;
+      min-height: 54px;
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .cf-textarea:focus {
+      border-color: var(--tp-accent);
+    }
+
+    .cf-edit-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cf-edit-toolbar {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .cf-gen-btn {
+      background: color-mix(in srgb, var(--tp-accent) 18%, var(--tp-bg));
+      color: var(--tp-accent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cf-gen-btn:hover {
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+    }
+
+    .cf-gen-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .cf-actions {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .cf-status-msg {
+      font-size: 11.5px;
+      color: var(--tp-muted);
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .add-comment-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .add-comment-toggle-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .composer-card {
+      background: var(--tp-surface);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 50%, var(--tp-border));
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer-format-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .fmt-btn {
+      background: transparent;
+      color: var(--tp-fg);
+      border: 1px solid var(--tp-border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .fmt-btn:hover {
+      background: var(--tp-hover);
+      border-color: var(--tp-accent);
+    }
+
+    .composer-textarea {
+      width: 100%;
+      min-height: 78px;
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 40%, var(--tp-border));
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .composer-textarea:focus {
+      border-color: var(--tp-accent);
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .notify-checks {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--tp-muted);
+    }
+
+    .notify-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .notify-checks input[type="checkbox"] {
+      accent-color: var(--tp-accent);
+      margin: 0;
+    }
+
+    .composer-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .secondary-pill-btn {
+      background: transparent;
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 50%, var(--tp-border));
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .secondary-pill-btn:hover {
+      background: var(--tp-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .comment-author {
+      font-weight: 600;
+      color: var(--tp-accent);
+    }
+
+    .comment-date {
+      color: var(--tp-muted);
+      font-size: 11px;
+    }
+
+    .comment-body {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--tp-fg);
+      word-break: break-word;
+    }
+
+    .comment-body a {
+      color: var(--tp-link);
+    }
+
+    .muted {
+      color: var(--tp-muted);
+    }
+
+    .error-box {
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--tp-border);
+      color: var(--vscode-errorForeground, #f48771);
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="muted">Cargando detalle...</div>
+  </div>
+
+  <script nonce="${nonce}">
+    const vscode = acquireVsCodeApi();
+    const root = document.getElementById('root');
+    let commentSortOrder = 'oldest';
+    let composerOpen = false;
+    let lastRenderState = null;
+
+    function getAuthorInitials(fullName) {
+      const clean = String(fullName || '').trim();
+      if (!clean) return '?';
+      const parts = clean.split(/\\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function sortComments(comments, order) {
+      return [...comments].sort((a, b) => {
+        const aMs = a.createDate ? Date.parse(a.createDate) : 0;
+        const bMs = b.createDate ? Date.parse(b.createDate) : 0;
+        const safeA = Number.isFinite(aMs) ? aMs : 0;
+        const safeB = Number.isFinite(bMs) ? bMs : 0;
+        const diff = safeA !== safeB ? safeA - safeB : a.id - b.id;
+        return order === 'oldest' ? diff : -diff;
+      });
+    }
+
+    const CLOSE_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18.3 5.70997C17.91 5.31997 17.28 5.31997 16.89 5.70997L12 10.59L7.10997 5.69997C6.71997 5.30997 6.08997 5.30997 5.69997 5.69997C5.30997 6.08997 5.30997 6.71997 5.69997 7.10997L10.59 12L5.69997 16.89C5.30997 17.28 5.30997 17.91 5.69997 18.3C6.08997 18.69 6.71997 18.69 7.10997 18.3L12 13.41L16.89 18.3C17.28 18.69 17.91 18.69 18.3 18.3C18.69 17.91 18.69 17.28 18.3 16.89L13.41 12L18.3 7.10997C18.68 6.72997 18.68 6.08997 18.3 5.70997V5.70997Z" fill="currentColor"/></svg>';
+    const OPEN_IN_NEW_SVG = '<svg class="external-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
+    const COPY_MD_SVG = '<svg class="copy-md-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '—';
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      return dd + '/' + mm + '/' + d.getUTCFullYear();
+    }
+
+    function formatProgress(progress) {
+      if (!progress) return '—';
+      const hoursPart =
+        typeof progress.timeSpentHours === 'number' && typeof progress.effortHours === 'number' && progress.effortHours > 0
+          ? progress.timeSpentHours + 'h / ' + progress.effortHours + 'h'
+          : typeof progress.timeSpentHours === 'number'
+            ? progress.timeSpentHours + 'h'
+            : '';
+      const pctPart = typeof progress.progressPercent === 'number' ? progress.progressPercent + '%' : '';
+      return [hoursPart, pctPart].filter(Boolean).join(' - ') || '—';
+    }
+
+    function displayStage(stage) {
+      return stage === 'To Do (Abierto)' ? 'Abierto' : stage;
+    }
+
+    function renderFeatureTasksSection(tasks) {
+      const list = Array.isArray(tasks) ? tasks : [];
+      if (list.length === 0) {
+        return '<section class="section-block">' +
+          '<h3 class="section-heading">Tasks relacionadas (0)</h3>' +
+          '<div class="muted">No hay tasks asociadas a esta Feature</div>' +
+        '</section>';
+      }
+
+      const cards = list.map((t) => {
+        const usLine = t.userStory ? 'User Story #' + t.userStory.id + ' ' + t.userStory.name : '';
+        const progressLine = formatProgress(t.progress);
+        return '<button class="related-task-card" type="button" data-task-id="' + t.id + '">' +
+          '<div class="task-card-top">' +
+            '<span class="task-id">#' + t.id + '</span>' +
+            '<span class="task-title">' + escapeHtml(t.title) + '</span>' +
+            '<span class="stage-pill">' + escapeHtml(displayStage(t.stage)) + '</span>' +
+          '</div>' +
+          '<div class="task-meta-line">' +
+            '<span>' + escapeHtml(usLine) + '</span>' +
+            '<span>' + escapeHtml(progressLine === '—' ? '' : progressLine) + '</span>' +
+          '</div>' +
+        '</button>';
+      }).join('');
+
+      return '<section class="section-block">' +
+        '<h3 class="section-heading">Tasks relacionadas (' + list.length + ')</h3>' +
+        '<div class="related-tasks-list">' + cards + '</div>' +
+      '</section>';
+    }
+
+    function renderCustomFieldsSection(customFields, entityId) {
+      const list = Array.isArray(customFields) ? customFields : [];
+      if (list.length === 0) {
+        return '';
+      }
+      const hasEditable = list.some((cf) => cf.editable);
+      const rows = list.map((cf) => {
+        if (cf.editable) {
+          return '<span class="cf-name">' + escapeHtml(cf.name) + '</span>' +
+            '<div class="cf-edit-cell">' +
+              '<textarea class="cf-textarea" data-cf-name="' + escapeHtml(cf.name) + '" placeholder="Escribe ' + escapeHtml(cf.name) + '...">' + escapeHtml(cf.value || '') + '</textarea>' +
+              '<div class="cf-edit-toolbar">' +
+                '<button class="cf-gen-btn" type="button" data-cf-gen="' + escapeHtml(cf.name) + '" title="Generar borrador automático con IA para ' + escapeHtml(cf.name) + '">✨ Generate</button>' +
+              '</div>' +
+            '</div>';
+        }
+        return '<span class="cf-name">' + escapeHtml(cf.name) + '</span>' +
+          '<span class="cf-value">' + (cf.value ? escapeHtml(cf.value) : '<span class="muted">—</span>') + '</span>';
+      }).join('');
+
+      const saveBar = hasEditable
+        ? '<div class="cf-actions">' +
+            '<span id="cfStatusMsg" class="cf-status-msg"></span>' +
+            '<button id="saveCustomFieldsBtn" class="state-save-btn" type="button" data-entity-id="' + entityId + '">Guardar campos</button>' +
+          '</div>'
+        : '';
+
+      return '<details class="cf-details" open>' +
+        '<summary class="cf-summary">Custom fields (' + list.length + ')</summary>' +
+        '<div class="cf-grid">' + rows + '</div>' +
+        saveBar +
+      '</details>';
+    }
+
+    function renderCommentsSection(comments, entityId, entityTitle, entityKind) {
+      const list = sortComments(Array.isArray(comments) ? comments : [], commentSortOrder);
+      const cards = list.length > 0
+        ? list.map((c) => {
+            const author = c.authorName || 'Usuario desconocido';
+            const initials = getAuthorInitials(author);
+            const dateStr = formatDate(c.createDate);
+            return '<article class="comment-card">' +
+              '<div class="comment-header">' +
+                '<span class="comment-author-wrap">' +
+                  '<span class="comment-avatar" aria-hidden="true">' + escapeHtml(initials) + '</span>' +
+                  '<span class="comment-author">' + escapeHtml(author) + '</span>' +
+                '</span>' +
+                '<span class="comment-date">' + escapeHtml(dateStr) + '</span>' +
+              '</div>' +
+              '<div class="comment-body">' +
+                (c.sanitizedHtml || '<span class="muted">(Sin contenido)</span>') +
+              '</div>' +
+            '</article>';
+          }).join('')
+        : '<div class="muted">Sin comentarios registrados</div>';
+
+      const composerHtml =
+        '<form id="addCommentForm" class="composer-card' + (composerOpen ? '' : ' hidden') + '" data-entity-id="' + entityId + '" data-entity-kind="' + escapeHtml(entityKind || '') + '">' +
+          '<div class="composer-target-hint">Destino: #' + entityId + ' ' + escapeHtml(entityTitle || '') + '</div>' +
+          '<div class="composer-format-bar">' +
+            '<button class="fmt-btn" type="button" data-fmt="bold" title="Negrita">B</button>' +
+            '<button class="fmt-btn" type="button" data-fmt="italic" title="Cursiva">I</button>' +
+            '<button class="fmt-btn" type="button" data-fmt="code" title="Código">&lt;/&gt;</button>' +
+            '<button class="fmt-btn" type="button" data-fmt="list" title="Lista">• Lista</button>' +
+            '<button id="generateCommentBtn" class="generate-ai-btn" type="button" title="Generar borrador ejecutivo no técnico basado en título, comentarios previos y cambios de Git">✨ Generate</button>' +
+          '</div>' +
+          '<textarea id="commentInput" class="composer-textarea" placeholder="Escribe un comentario..."></textarea>' +
+          '<div id="commentFormError" class="error-box hidden"></div>' +
+          '<div class="composer-footer">' +
+            '<div class="notify-checks">' +
+              '<label><input id="notifyCreatorChk" type="checkbox" /><span>Creator</span></label>' +
+              '<label><input id="notifyAssignedChk" type="checkbox" /><span>Assigned people</span></label>' +
+            '</div>' +
+            '<div class="composer-actions">' +
+              '<button id="cancelCommentBtn" class="secondary-pill-btn" type="button">Cancel</button>' +
+              '<button id="submitCommentBtn" class="add-comment-toggle-btn" type="submit">Add comment</button>' +
+            '</div>' +
+          '</div>' +
+        '</form>';
+
+      return '<section class="section-block">' +
+        '<div class="comments-toolbar">' +
+          '<h3 class="section-heading">Comentarios (' + list.length + ')</h3>' +
+          '<div class="comments-controls">' +
+            '<select id="commentSortSelect" class="sort-select" aria-label="Orden de comentarios">' +
+              '<option value="oldest"' + (commentSortOrder === 'oldest' ? ' selected' : '') + '>Oldest first</option>' +
+              '<option value="newest"' + (commentSortOrder === 'newest' ? ' selected' : '') + '>Newest first</option>' +
+            '</select>' +
+            '<button id="toggleAddCommentBtn" class="add-comment-toggle-btn" type="button">+ Add comment</button>' +
+          '</div>' +
+        '</div>' +
+        composerHtml +
+        '<div class="comments-list">' + cards + '</div>' +
+      '</section>';
+    }
+
+    function render(state) {
+      lastRenderState = state;
+      if (state.loading) {
+        root.innerHTML = '<div class="muted">Cargando detalle de #' + escapeHtml(state.itemId) + '...</div>';
+        return;
+      }
+
+      if (state.errorMessage) {
+        root.innerHTML =
+          '<div class="detail-header">' +
+            '<div class="header-left"><span class="detail-title">Detalle de Targetprocess</span></div>' +
+            '<button id="closeBtn" class="close-btn" type="button" aria-label="Cerrar">' + CLOSE_ICON_SVG + '</button>' +
+          '</div>' +
+          '<div class="error-box">' + escapeHtml(state.errorMessage) + '</div>';
+        document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
+      document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+        return;
+      }
+
+      const d = state.detail;
+      if (!d) {
+        root.innerHTML = '<div class="muted">Selecciona una actividad en el panel izquierdo para ver su detalle.</div>';
+        return;
+      }
+
+      const stageDisplay = displayStage(d.canonicalStage);
+      const statesList = Array.isArray(d.availableStates) ? d.availableStates : [];
+      const stageCellHtml = statesList.length > 0
+        ? '<span class="state-control-row">' +
+            '<select id="entityStateSelect" class="state-select" aria-label="Cambiar estado">' +
+              statesList.map((st) => {
+                const isSelected = (d.stateId && st.id === d.stateId) ||
+                  (!d.stateId && st.name.toLowerCase() === String(d.rawStage || '').toLowerCase());
+                return '<option value="' + st.id + '"' + (isSelected ? ' selected' : '') + '>' + escapeHtml(st.name) + '</option>';
+              }).join('') +
+            '</select>' +
+            '<button id="saveStateBtn" class="state-save-btn" type="button">Cambiar</button>' +
+            '<span id="stateStatusMsg" class="cf-status-msg"></span>' +
+          '</span>'
+        : '<span class="meta-value">' + escapeHtml(stageDisplay) + '</span>';
+      const parentStr = d.parent ? d.parent.kind + ' #' + d.parent.id + ' ' + d.parent.name : '—';
+      const assigneesStr = (d.assignees || []).map((a) => a.fullName).join(', ') || 'Sin asignar';
+      const customFieldsHtml = renderCustomFieldsSection(d.customFields, d.id);
+      const extraSection = customFieldsHtml +
+        (d.kind === 'Feature' ? renderFeatureTasksSection(d.relatedTasks) : '') +
+        renderCommentsSection(d.comments, d.id, d.title, d.kind);
+
+      root.innerHTML =
+        '<header class="detail-header">' +
+          '<div class="header-left">' +
+            '<span class="type-pill">' + escapeHtml(d.typeBadge) + '</span>' +
+            '<span class="detail-title">#' + d.id + ' ' + escapeHtml(d.title) + '</span>' +
+          '</div>' +
+          '<button id="closeBtn" class="close-btn" type="button" aria-label="Cerrar">' + CLOSE_ICON_SVG + '</button>' +
+        '</header>' +
+        '<section class="meta-table">' +
+          '<span class="meta-label">Etapa:</span>' + stageCellHtml +
+          '<span class="meta-label">Proyecto:</span><span class="meta-value">' + escapeHtml(d.project ? d.project.name : '—') + '</span>' +
+          '<span class="meta-label">Equipo / Área:</span><span class="meta-value">' + escapeHtml(d.team ? d.team.name : '—') + '</span>' +
+          '<span class="meta-label">Entidad padre:</span><span class="meta-value">' + escapeHtml(parentStr) + '</span>' +
+          '<span class="meta-label">Asignados:</span><span class="meta-value">' + escapeHtml(assigneesStr) + '</span>' +
+          '<span class="meta-label">Progreso / Horas:</span><span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>' +
+          '<span class="meta-label">Creado:</span><span class="meta-value">' + escapeHtml(formatDate(d.createDate)) + '</span>' +
+          '<span class="meta-label">Modificado:</span><span class="meta-value">' + escapeHtml(formatDate(d.modifyDate)) + '</span>' +
+        '</section>' +
+        '<div class="external-row">' +
+          '<a class="external-link" href="' + escapeHtml(d.entityUrl) + '" target="_blank" rel="noopener noreferrer"><span>Abrir en Targetprocess</span>' + OPEN_IN_NEW_SVG + '</a>' +
+          '<button id="copyMarkdownBtn" class="copy-md-btn" type="button" title="Copiar detalle en formato Markdown">' + COPY_MD_SVG + '<span>Copiar Markdown</span></button>' +
+        '</div>' +
+        '<div class="description-box">' +
+          (d.hasDescription ? d.sanitizedDescriptionHtml : '<span class="muted">Sin descripción registrada</span>') +
+        '</div>' +
+        extraSection;
+
+      document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
+      document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+      root.querySelectorAll('.related-task-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const taskId = Number(btn.getAttribute('data-task-id'));
+          if (Number.isFinite(taskId)) {
+            vscode.postMessage({ type: 'openTask', payload: { id: taskId } });
+          }
+        });
+      });
+
+      document.getElementById('saveStateBtn')?.addEventListener('click', () => {
+        const selectEl = document.getElementById('entityStateSelect');
+        const btn = document.getElementById('saveStateBtn');
+        const statusEl = document.getElementById('stateStatusMsg');
+        const stateId = Number(selectEl ? selectEl.value : 0);
+        if (!Number.isInteger(stateId) || stateId <= 0) return;
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = 'Actualizando...';
+        vscode.postMessage({
+          type: 'updateEntityState',
+          payload: { entityId: d.id, entityType: d.kind, stateId }
+        });
+      });
+
+      document.getElementById('saveCustomFieldsBtn')?.addEventListener('click', () => {
+        const btn = document.getElementById('saveCustomFieldsBtn');
+        const statusEl = document.getElementById('cfStatusMsg');
+        const fields = [];
+        root.querySelectorAll('.cf-textarea').forEach((ta) => {
+          const name = ta.getAttribute('data-cf-name');
+          if (name) {
+            fields.push({ name, value: ta.value });
+          }
+        });
+        if (fields.length === 0) return;
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = 'Guardando...';
+        vscode.postMessage({
+          type: 'updateCustomFields',
+          payload: { entityId: d.id, entityType: d.kind, fields }
+        });
+      });
+
+      root.querySelectorAll('.cf-gen-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fieldName = btn.getAttribute('data-cf-gen');
+          if (!fieldName) return;
+          btn.disabled = true;
+          btn.textContent = 'Generando...';
+          vscode.postMessage({
+            type: 'generateCustomFieldText',
+            payload: { entityId: d.id, fieldName }
+          });
+        });
+      });
+
+      document.getElementById('generateCommentBtn')?.addEventListener('click', () => {
+        const genBtn = document.getElementById('generateCommentBtn');
+        if (genBtn) {
+          genBtn.disabled = true;
+          genBtn.textContent = 'Generando...';
+        }
+        vscode.postMessage({
+          type: 'generateExecutiveComment',
+          payload: { entityId: d.id }
+        });
+      });
+
+      const sortSelect = document.getElementById('commentSortSelect');
+      sortSelect?.addEventListener('change', () => {
+        commentSortOrder = sortSelect.value === 'newest' ? 'newest' : 'oldest';
+        if (lastRenderState) render(lastRenderState);
+      });
+
+      const toggleBtn = document.getElementById('toggleAddCommentBtn');
+      const commentForm = document.getElementById('addCommentForm');
+      const commentInput = document.getElementById('commentInput');
+      const cancelBtn = document.getElementById('cancelCommentBtn');
+      const submitBtn = document.getElementById('submitCommentBtn');
+      const commentErr = document.getElementById('commentFormError');
+
+      toggleBtn?.addEventListener('click', () => {
+        composerOpen = !composerOpen;
+        commentForm?.classList.toggle('hidden', !composerOpen);
+        if (composerOpen) commentInput?.focus();
+      });
+
+      cancelBtn?.addEventListener('click', () => {
+        composerOpen = false;
+        if (commentInput) commentInput.value = '';
+        commentForm?.classList.add('hidden');
+        commentErr?.classList.add('hidden');
+      });
+
+      root.querySelectorAll('.fmt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!commentInput) return;
+          const mode = btn.getAttribute('data-fmt');
+          const snippet =
+            mode === 'bold' ? '**texto**' :
+            mode === 'italic' ? '*texto*' :
+            mode === 'code' ? '\`codigo\`' :
+            '\\n- elemento';
+          commentInput.value = (commentInput.value ? commentInput.value + ' ' : '') + snippet;
+          commentInput.focus();
+        });
+      });
+
+      commentForm?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const rawText = commentInput ? commentInput.value.trim() : '';
+        if (!rawText) {
+          if (commentErr) {
+            commentErr.textContent = 'Escribe un comentario antes de enviar.';
+            commentErr.classList.remove('hidden');
+          }
+          return;
+        }
+        commentErr?.classList.add('hidden');
+        if (submitBtn) submitBtn.disabled = true;
+        const notifyCreator = Boolean(document.getElementById('notifyCreatorChk')?.checked);
+        const notifyAssigned = Boolean(document.getElementById('notifyAssignedChk')?.checked);
+        vscode.postMessage({
+          type: 'submitComment',
+          payload: {
+            entityId: d.id,
+            entityType: d.kind,
+            text: rawText,
+            notifyCreator,
+            notifyAssigned
+          }
+        });
+      });
+    }
+
+    window.addEventListener('message', (event) => {
+      const msg = event.data;
+      if (msg && msg.type === 'detailUpdate') {
+        render(msg.payload);
+      } else if (msg && msg.type === 'commentResult') {
+        const submitBtn = document.getElementById('submitCommentBtn');
+        const commentErr = document.getElementById('commentFormError');
+        const commentInput = document.getElementById('commentInput');
+        if (submitBtn) submitBtn.disabled = false;
+        if (msg.payload && msg.payload.ok) {
+          composerOpen = false;
+          if (commentInput) commentInput.value = '';
+        } else if (commentErr) {
+          commentErr.textContent =
+            (msg.payload && msg.payload.errorMessage) || 'No se pudo publicar el comentario.';
+          commentErr.classList.remove('hidden');
+        }
+      } else if (msg && msg.type === 'generatedComment') {
+        const genBtn = document.getElementById('generateCommentBtn');
+        const commentInput = document.getElementById('commentInput');
+        if (genBtn) {
+          genBtn.disabled = false;
+          genBtn.textContent = '✨ Generate';
+        }
+        if (msg.payload && msg.payload.ok && commentInput && typeof msg.payload.text === 'string') {
+          commentInput.value = msg.payload.text;
+          commentInput.focus();
+        }
+      } else if (msg && msg.type === 'generatedCustomFieldText') {
+        const fieldName = msg.payload && msg.payload.fieldName;
+        root.querySelectorAll('.cf-gen-btn').forEach((btn) => {
+          if (btn.getAttribute('data-cf-gen') === fieldName) {
+            btn.disabled = false;
+            btn.textContent = '✨ Generate';
+          }
+        });
+        if (msg.payload && msg.payload.ok && typeof msg.payload.text === 'string') {
+          root.querySelectorAll('.cf-textarea').forEach((ta) => {
+            if (ta.getAttribute('data-cf-name') === fieldName) {
+              ta.value = msg.payload.text;
+              ta.focus();
+            }
+          });
+        }
+      } else if (msg && msg.type === 'customFieldsResult') {
+        const btn = document.getElementById('saveCustomFieldsBtn');
+        const statusEl = document.getElementById('cfStatusMsg');
+        if (btn) btn.disabled = false;
+        if (statusEl) {
+          statusEl.textContent =
+            msg.payload && msg.payload.ok
+              ? 'Guardado correctamente.'
+              : (msg.payload && msg.payload.errorMessage) || 'Error al guardar campos.';
+        }
+      } else if (msg && msg.type === 'entityStateResult') {
+        const btn = document.getElementById('saveStateBtn');
+        const statusEl = document.getElementById('stateStatusMsg');
+        if (btn) btn.disabled = false;
+        if (statusEl) {
+          statusEl.textContent =
+            msg.payload && msg.payload.ok
+              ? 'Estado actualizado.'
+              : (msg.payload && msg.payload.errorMessage) || 'Error al actualizar estado.';
+        }
+      }
+    });
+
+    vscode.postMessage({ type: 'ready' });
+  </script>
+</body>
+</html>`;
+}

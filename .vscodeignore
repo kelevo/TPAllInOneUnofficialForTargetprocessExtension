@@ -1,0 +1,13 @@
+.vscode/**
+.agents/**
+node_modules/**
+out/**
+src/**
+test/**
+openspec/**
+tsconfig.json
+vitest.config.ts
+*.vsix
+*.map
+*.xlsx
+.gitignore

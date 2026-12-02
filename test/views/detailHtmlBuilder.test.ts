@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { buildDetailWebviewHtml } from '../../src/views/detailHtmlBuilder';
+
+describe('buildDetailWebviewHtml', () => {
+  it('incluye CSP estricta con nonce y estructura de metadatos de Tab_asignaciones_detalle', () => {
+    const html = buildDetailWebviewHtml({
+      cspSource: 'vscode-webview://detail-test',
+      nonce: 'nonce-detail-99'
+    });
+
+    expect(html).toContain("default-src 'none'");
+    expect(html).toContain("script-src 'nonce-nonce-detail-99'");
+    expect(html).toContain('Etapa:');
+    expect(html).toContain('Proyecto:');
+    expect(html).toContain('Equipo / Área:');
+    expect(html).toContain('Entidad padre:');
+    expect(html).toContain('Asignados:');
+    expect(html).toContain('Progreso / Horas:');
+    expect(html).toContain('Creado:');
+    expect(html).toContain('Modificado:');
+    expect(html).toContain('Abrir en Targetprocess');
+    expect(html).toContain('OPEN_IN_NEW_SVG');
+    expect(html).toContain('Sin descripción registrada');
+    expect(html).toContain('Tasks relacionadas');
+    expect(html).toContain('Comentarios');
+    expect(html).toContain('Oldest first');
+    expect(html).toContain('Newest first');
+    expect(html).toContain('+ Add comment');
+    expect(html).toContain('Creator');
+    expect(html).toContain('Assigned people');
+    expect(html).toContain('Custom fields');
+    expect(html).toContain('cf-gen-btn');
+    expect(html).toContain('generateCustomFieldText');
+    expect(html).toContain('entityStateSelect');
+    expect(html).toContain('generateCommentBtn');
+    expect(html).toContain('✨ Generate');
+    expect(html).toContain('openTask');
+    expect(html).toContain('--vscode-activityBarBadge-background');
+    expect(html).not.toContain('access_token');
+    expect(html).not.toMatch(/\sstyle\s*=/i);
+
+    const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
+    expect(scriptMatch).toBeTruthy();
+    expect(() => new Function(scriptMatch![1])).not.toThrow();
+  });
+});

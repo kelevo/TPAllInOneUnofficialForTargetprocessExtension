@@ -1,0 +1,183 @@
+{
+  "name": "tp-extension-vsc-atg",
+  "displayName": "TP All in one - Unofficial for Targetprocess extension",
+  "description": "Extensión integral de Targetprocess para VS Code y Antigravity IDE: árbol de actividades, asignaciones jerárquicas, hoja de tiempos y Excel, pruebas QA, notificaciones, dashboard, comentarios con IA y MCP Read-Only + Skills /tp-*.",
+  "version": "0.1.0",
+  "publisher": "ptxit",
+  "license": "MIT",
+  "icon": "resources/icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "keywords": [
+    "targetprocess",
+    "agile",
+    "timesheet",
+    "qa",
+    "mcp",
+    "openspec",
+    "antigravity"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:tpAllInOneSidebar"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "typecheck": "tsc --noEmit",
+    "bundle:ext": "esbuild src/extension.ts --bundle --sourcemap --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js",
+    "bundle:mcp": "esbuild src/mcp/server.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/mcp-server.js",
+    "build:all": "npm run compile && npm run bundle:ext && npm run bundle:mcp",
+    "package:vsix": "npm run build:all && vsce package --allow-missing-repository",
+    "test": "vitest run"
+  },
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "targetprocess-readonly-mcp",
+        "label": "Targetprocess (Solo lectura)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "targetprocess-sdd",
+          "title": "TP All in one - Unofficial for Targetprocess extension",
+          "icon": "resources/LogoTP.svg"
+        }
+      ]
+    },
+    "views": {
+      "targetprocess-sdd": [
+        {
+          "type": "webview",
+          "id": "tpAllInOneSidebar",
+          "name": "TP All in one - Unofficial for Targetprocess extension"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "tpExtension.configureConnection",
+        "title": "TP: Configurar Conexión",
+        "icon": {
+          "light": "resources/icons/light/power.svg",
+          "dark": "resources/icons/dark/power.svg"
+        }
+      },
+      {
+        "command": "tpExtension.signOut",
+        "title": "TP: Cerrar Sesión / Eliminar API Key",
+        "icon": {
+          "light": "resources/icons/light/logout.svg",
+          "dark": "resources/icons/dark/logout.svg"
+        }
+      },
+      {
+        "command": "tpExtension.refreshActivities",
+        "title": "TP: Actualizar Actividades",
+        "icon": {
+          "light": "resources/icons/light/refresh.svg",
+          "dark": "resources/icons/dark/refresh.svg"
+        }
+      },
+      {
+        "command": "tpExtension.toggleCollapseTree",
+        "title": "TP: Colapsar / Expandir Árbol",
+        "icon": {
+          "light": "resources/icons/light/unfold_less.svg",
+          "dark": "resources/icons/dark/unfold_less.svg"
+        }
+      },
+      {
+        "command": "tpExtension.showLogs",
+        "title": "TP: Ver Logs de Diagnóstico",
+        "icon": {
+          "light": "resources/icons/light/description.svg",
+          "dark": "resources/icons/dark/description.svg"
+        }
+      },
+      {
+        "command": "tpExtension.installSkillsAndMcp",
+        "title": "TP: Instalar / Actualizar Skills y MCP",
+        "icon": {
+          "light": "resources/icons/light/extension.svg",
+          "dark": "resources/icons/dark/extension.svg"
+        }
+      },
+      {
+        "command": "tpExtension.showWelcome",
+        "title": "TP: Mostrar Pantalla de Bienvenida"
+      },
+      {
+        "command": "tpExtension.openTimesheet",
+        "title": "TP: Abrir Hoja de Tiempos"
+      }
+    ],
+    "configuration": {
+      "title": "TP All in one - Unofficial for Targetprocess extension",
+      "properties": {
+        "tpExtension.dailyReminder.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Habilita el recordatorio diario en el IDE para actualizar horas en Targetprocess."
+        },
+        "tpExtension.dailyReminder.hour": {
+          "type": "number",
+          "default": 17,
+          "minimum": 0,
+          "maximum": 23,
+          "description": "Hora local (formato 24h) a partir de la cual se muestra el recordatorio diario si faltan horas de hoy."
+        },
+        "tpExtension.dailyReminder.weekdaysOnly": {
+          "type": "boolean",
+          "default": true,
+          "description": "Limita el recordatorio diario a días laborables (lunes a sábado; solo domingos inhábiles)."
+        }
+      }
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "tpExtension.refreshActivities",
+          "when": "view == tpAllInOneSidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tpExtension.configureConnection",
+          "when": "view == tpAllInOneSidebar",
+          "group": "navigation@2"
+        },
+        {
+          "command": "tpExtension.toggleCollapseTree",
+          "when": "view == tpAllInOneSidebar",
+          "group": "navigation@3"
+        },
+        {
+          "command": "tpExtension.showLogs",
+          "when": "view == tpAllInOneSidebar",
+          "group": "navigation@4"
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "exceljs": "^4.4.0",
+    "zod": "^4.6.7"
+  }
+}

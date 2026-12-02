@@ -1,0 +1,11 @@
+# Matriz de Casos de Prueba — Fase 8 (`08-qa-test-plans-notifications-dashboard`)
+
+| ID | Escenario / Caso de Prueba | Tipo | Entrada / Precondición | Resultado Esperado | Trazabilidad |
+|---|---|---|---|---|---|
+| TC-01 | Ícono de bug/QA ubicado entre Árbol y Engrane en cabecera | Positivo | Render de `sidebarHtmlBuilder` | `#tabQaTests` aparece entre `#tabTree` y `#gearBtn` con SVG limpio, sin `style=""` inline y script válido (`new Function`) | `qa-test-plans` / Req 1 |
+| TC-02 | Consulta `GET` de Test Plans creados por el usuario (`Owner.Id eq userId`) | Positivo | Mock de `GET /api/v1/TestPlans` y `GET /api/v1/TestPlanRuns` | Devuelve solo los Test Plans creados por el usuario con estado, asignados/tester, entidad vinculada y conteos `Passed/Failed/Blocked/NotRun` usando únicamente `GET` | `qa-test-plans` / Req 1 |
+| TC-03 | Carga bajo demanda de `TestCaseRuns` y comentarios del tester sanitizados | Positivo / Seguridad | Usuario expande un Test Plan `#151113` con comentario que contiene `<script>alert(1)</script>` | Muestra los casos probados con su resultado y comentario sanitizado sin etiquetas `<script>` | `qa-test-plans` / Req 1 |
+| TC-04 | Sanitización de error HTTP sin fuga de `API_KEY` en vista QA | Negativo / Seguridad | `GET /api/v1/TestPlans` falla con `access_token=secreto-qa` | Muestra mensaje de error sanitizado con `[REDACTED]` sin exponer el token | `qa-test-plans` / Req 1 |
+| TC-05 | Notificaciones inteligentes QA por pruebas fallidas y Test Plan 100% aprobado | Positivo | Test Plan con `Failed=1` y otro en `Proceso` con `Passed=4, Failed=0, NotRun=0, Blocked=0` | Genera alertas bajo el grupo `Pruebas QA`, incrementa `unreadNotifications` y abre la vista QA al hacer clic | `qa-test-plans` / Req 2 |
+| TC-06 | Cálculo y renderizado de gráfica SVG QA en Dashboard temático | Positivo | `buildQaDashboardSummary` + render de `sidebarHtmlBuilder` | Calcula `% Pass Rate` exacto y renderiza barras SVG usando variables CSS del tema sin atributos `style=""` inline | `qa-test-plans` / Req 3 |
+| TC-07 | Garantía de 0 mutaciones en MCP y `TargetprocessClient` + `.vsix` | Regresión / Seguridad | `npm run typecheck`, `npm test`, auditoría estática y `vsce package` | 0 errores, 0 mutaciones en `src/mcp/` y `HttpTransport.ts`, 0 imports de `vscode` en dominio/cliente/export y `.vsix` actualizado | Todos |

@@ -1,0 +1,222 @@
+import { describe, expect, it, vi } from 'vitest';
+
+const vscodeMocks = vi.hoisted(() => ({
+  showInformationMessage: vi.fn(async () => undefined),
+  showWarningMessage: vi.fn(async () => undefined)
+}));
+
+vi.mock('vscode', () => ({
+  window: {
+    showInformationMessage: vscodeMocks.showInformationMessage,
+    showWarningMessage: vscodeMocks.showWarningMessage
+  }
+}));
+
+import { GlobalStatePort, SecretAuthService, SecretStoragePort } from '../../src/auth/SecretAuthService';
+import { TargetprocessClient } from '../../src/client/TargetprocessClient';
+import { normalizeStage } from '../../src/domain/stageNormalizer';
+import {
+  SIDEBAR_NESTED_VIEWS,
+  TpSidebarWebviewProvider
+} from '../../src/views/TpSidebarWebviewProvider';
+
+function createAuth(initialToken?: string) {
+  const secretMap = new Map<string, string>();
+  if (initialToken) {
+    secretMap.set('targetprocess.apiKey', initialToken);
+  }
+  const globalMap = new Map<string, unknown>();
+
+  const secrets: SecretStoragePort = {
+    get: async (key) => secretMap.get(key),
+    store: async (key, value) => {
+      secretMap.set(key, value);
+    },
+    delete: async (key) => {
+      secretMap.delete(key);
+    }
+  };
+
+  const globalState: GlobalStatePort = {
+    get: <T>(key: string) => globalMap.get(key) as T | undefined,
+    update: async (key, value) => {
+      globalMap.set(key, value);
+    }
+  };
+
+  return new SecretAuthService(secrets, globalState);
+}
+
+describe('TpSidebarWebviewProvider', () => {
+  it('entra en estado no autenticado cuando no hay API_KEY', async () => {
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth(),
+      client: {} as TargetprocessClient,
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu: vi.fn(async () => undefined),
+      onSelectActivity: vi.fn(async () => undefined)
+    });
+
+    await provider.refresh();
+    expect(provider.buildStatePayload().authenticated).toBe(false);
+  });
+
+  it('carga Árbol completo por defecto, cambia a Asignaciones, abre detalle y nunca filtra el API_KEY', async () => {
+    const secret = 'sidebar-secret-token-never-exposed';
+    const onSelectActivity = vi.fn(async () => undefined);
+    const onOpenSettingsMenu = vi.fn(async () => undefined);
+    const onOpenFullTimesheet = vi.fn(async () => undefined);
+    const onExportMonthlyTimesheet = vi.fn(async () => undefined);
+
+    const client = {
+      validateConnection: vi.fn(async () => ({ id: 42, fullName: 'Patrick J. Hernandez' })),
+      getUserAvatarDataUri: vi.fn(async () => 'data:image/png;base64,iVBORw0KGgo='),
+      getUserTimeEntries: vi.fn(async () => []),
+      getAssignedWorkItems: vi.fn(async () => ({
+        features: [],
+        userStories: [
+          {
+            id: 142212,
+            name: 'US-F05-01 Mostrar bandeja',
+            state: 'En progreso',
+            project: { id: 10, name: 'Cancelación de cargos' }
+          }
+        ],
+        tasks: [],
+        bugs: []
+      })),
+      getFilterCatalogs: vi.fn(async () => ({
+        projects: [{ id: 10, name: 'Cancelación de cargos' }],
+        teams: [{ id: 5, name: 'DesarrolloTI' }],
+        users: [{ id: 42, fullName: 'Patrick J. Hernandez' }],
+        entityStates: []
+      })),
+      getViewActivities: vi.fn(async () => [
+        {
+          id: 161582,
+          kind: 'Task' as const,
+          typeBadge: 'Task' as const,
+          title: 'T-F05-01-05 - Ajustes después de pruebas',
+          rawStage: 'En progreso',
+          canonicalStage: normalizeStage('En progreso'),
+          project: { id: 10, name: 'Cancelación de cargos' },
+          team: { id: 5, name: 'DesarrolloTI' },
+          assignees: [{ id: 42, fullName: 'Patrick J. Hernandez' }],
+          entityUrl: 'https://ptxit.tpondemand.com/entity/161582'
+        }
+      ])
+    } as unknown as TargetprocessClient;
+
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth(secret),
+      client,
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu,
+      onSelectActivity,
+      onOpenFullTimesheet,
+      onExportMonthlyTimesheet
+    });
+
+    await provider.refresh();
+    const initial = provider.buildStatePayload();
+    expect(initial.authenticated).toBe(true);
+    expect(initial.mainTab).toBe('TREE');
+    expect(initial.user?.avatarDataUri).toBe('data:image/png;base64,iVBORw0KGgo=');
+    expect(initial.treeNodes).toHaveLength(1);
+
+    await provider.handleMessage({ type: 'switchMainTab', payload: { tab: 'TIMESHEET' } });
+    expect(provider.buildStatePayload().timesheet?.days).toHaveLength(7);
+    await provider.handleMessage({ type: 'jumpTimesheetDate', payload: { dateIso: '2026-11-27' } });
+    expect(provider.buildStatePayload().timesheet?.weekStartIso).toBe('2026-11-23');
+    await provider.handleMessage({ type: 'shiftTimesheetMonth', payload: { deltaMonths: -1 } });
+    expect(provider.buildStatePayload().timesheet?.weekStartIso).toBe('2026-10-19');
+    await provider.handleMessage({ type: 'openFullTimesheet' });
+    expect(onOpenFullTimesheet).toHaveBeenCalledTimes(1);
+    await provider.handleMessage({
+      type: 'exportMonthlyTimesheet',
+      payload: { yearMonth: '2026-11' }
+    });
+    expect(onExportMonthlyTimesheet).toHaveBeenCalledWith('2026-11');
+
+    await provider.handleMessage({ type: 'openSettingsMenu' });
+    expect(onOpenSettingsMenu).toHaveBeenCalledTimes(1);
+
+    await provider.handleMessage({ type: 'switchMainTab', payload: { tab: 'VIEWS' } });
+    const viewsState = provider.buildStatePayload();
+    expect(viewsState.nestedViews.map((v) => v.name)).toEqual([
+      'Asignadas',
+      'Todas',
+      'Bugs',
+      'Tasks',
+      'Features'
+    ]);
+    expect(SIDEBAR_NESTED_VIEWS).toHaveLength(5);
+    expect(viewsState.visibleItems).toHaveLength(1);
+    expect(JSON.stringify(viewsState)).not.toContain(secret);
+
+    await provider.handleMessage({
+      type: 'selectActivity',
+      payload: { kind: 'Task', id: 161582 }
+    });
+    expect(onSelectActivity).toHaveBeenCalledWith('Task', 161582);
+  });
+
+  it('emite notificaciones nativas del IDE una sola vez por ID sin duplicar en refrescos posteriores', async () => {
+    vscodeMocks.showInformationMessage.mockClear();
+    vscodeMocks.showWarningMessage.mockClear();
+
+    const client = {
+      validateConnection: vi.fn(async () => ({ id: 42, fullName: 'Patrick J. Hernandez' })),
+      getUserAvatarDataUri: vi.fn(async () => undefined),
+      getFilterCatalogs: vi.fn(async () => ({
+        projects: [{ id: 10, name: 'Proyecto Demo' }],
+        teams: [],
+        users: [{ id: 42, fullName: 'Patrick J. Hernandez' }],
+        entityStates: []
+      })),
+      getViewActivities: vi.fn(async () => [
+        {
+          id: 5001,
+          kind: 'Task' as const,
+          typeBadge: 'Task' as const,
+          title: 'Completar integración',
+          rawStage: 'En progreso',
+          canonicalStage: normalizeStage('En progreso'),
+          project: { id: 10, name: 'Proyecto Demo' },
+          assignees: [{ id: 42, fullName: 'Patrick J. Hernandez' }],
+          progress: { timeSpentHours: 8, timeRemainHours: 0, percent: 100 },
+          entityUrl: 'https://ptxit.tpondemand.com/entity/5001'
+        }
+      ])
+    } as unknown as TargetprocessClient;
+
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth('token-123'),
+      client,
+      getLatestLoggedDateIso: () => '2099-12-31',
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu: vi.fn(async () => undefined),
+      onSelectActivity: vi.fn(async () => undefined)
+    });
+
+    const mockView = {
+      webview: {
+        cspSource: 'vscode-webview:',
+        options: {},
+        html: '',
+        postMessage: vi.fn(async () => true),
+        onDidReceiveMessage: vi.fn()
+      },
+      badge: undefined
+    };
+    provider.resolveWebviewView(mockView as never);
+
+    await provider.handleMessage({ type: 'switchMainTab', payload: { tab: 'VIEWS' } });
+    expect(vscodeMocks.showInformationMessage).toHaveBeenCalledTimes(1);
+    expect(vscodeMocks.showInformationMessage.mock.calls[0][0]).toContain('Termina la tarea');
+
+    // Un refresco posterior con la misma notificación no vuelve a spammear el toast nativo
+    await provider.handleMessage({ type: 'updateFilter', payload: { searchText: '' } });
+    expect(vscodeMocks.showInformationMessage).toHaveBeenCalledTimes(1);
+  });
+});
