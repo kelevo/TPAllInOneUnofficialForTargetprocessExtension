@@ -567,4 +567,117 @@ describe('TargetprocessClient', () => {
     expect(details.caseRuns[0].sanitizedCommentHtml).toContain('Error en guía');
     expect(details.caseRuns[0].sanitizedCommentHtml).not.toContain('<script>');
   });
+
+  it('filtra EntityStates por Process.Id para Features y soporta detalle completo de Project con gráficas embebidas', async () => {
+    const requestedUrls: string[] = [];
+    const transport: HttpTransport = {
+      get: vi.fn(async (url: string) => {
+        requestedUrls.push(url);
+        if (url.includes('/api/v1/Features/142211')) {
+          return {
+            status: 200,
+            statusText: 'OK',
+            bodyText: JSON.stringify({
+              Id: 142211,
+              Name: 'F05. Gestión y aprobación intermedia',
+              EntityState: { Id: 88, Name: 'Implementación y Capacitación', Process: { Id: 7, Name: 'Proceso ES' } },
+              Project: { Id: 141746, Name: 'Cancelación de cargos', Process: { Id: 7, Name: 'Proceso ES' } },
+              Progress: 0.89,
+              TimeSpent: 240,
+              TimeRemain: 109
+            })
+          };
+        }
+        if (
+          url.includes('/api/v1/EntityStates') &&
+          (url.includes('Process.Id+eq+7') || url.includes('Process.Id%20eq%207'))
+        ) {
+          return {
+            status: 200,
+            statusText: 'OK',
+            bodyText: JSON.stringify({
+              Items: [
+                { Id: 81, Name: 'Abierto', NumericPriority: 1, EntityType: { Name: 'Feature' } },
+                { Id: 88, Name: 'Implementación y Capacitación', NumericPriority: 6, EntityType: { Name: 'Feature' } },
+                { Id: 89, Name: 'Terminado', NumericPriority: 7, EntityType: { Name: 'Feature' } }
+              ]
+            })
+          };
+        }
+        if (url.includes('/api/v1/Projects/141746')) {
+          return {
+            status: 200,
+            statusText: 'OK',
+            bodyText: JSON.stringify({
+              Id: 141746,
+              Name: 'Cancelación de cargos',
+              Description: '<p>Proyecto principal</p>',
+              EntityState: { Id: 50, Name: 'Pruebas QA', Process: { Id: 7 } },
+              Progress: 0.75,
+              TimeSpent: 500,
+              TimeRemain: 120
+            })
+          };
+        }
+        if (url.includes('/api/v1/Tasks')) {
+          return {
+            status: 200,
+            statusText: 'OK',
+            bodyText: JSON.stringify({
+              Items: [
+                {
+                  Id: 301,
+                  Name: 'Tarea más pesada',
+                  EntityState: { Name: 'En progreso' },
+                  TimeSpent: 20,
+                  TimeRemain: 4,
+                  Progress: 0.83,
+                  ModifyDate: '2026-12-03T10:00:00Z'
+                },
+                {
+                  Id: 302,
+                  Name: 'Tarea más reciente',
+                  EntityState: { Name: 'En pruebas' },
+                  TimeSpent: 5,
+                  TimeRemain: 0,
+                  Progress: 1,
+                  ModifyDate: '2026-12-04T15:00:00Z'
+                }
+              ]
+            })
+          };
+        }
+        return { status: 200, statusText: 'OK', bodyText: JSON.stringify({ Items: [] }) };
+      })
+    };
+
+    const client = new TargetprocessClient(transport);
+    const featureDetail = await client.getActivityDetail(
+      'https://ptxit.tpondemand.com',
+      'valid-token',
+      'Feature',
+      142211
+    );
+
+    expect(featureDetail.stateId).toBe(88);
+    expect(featureDetail.rawStage).toBe('Implementación y Capacitación');
+    expect(featureDetail.processId).toBe(7);
+    expect(featureDetail.availableStates?.some((s) => s.id === 88 && s.name === 'Implementación y Capacitación')).toBe(true);
+    expect(
+      requestedUrls.some((u) => u.includes('Process.Id+eq+7') || u.includes('Process.Id%20eq%207'))
+    ).toBe(true);
+    expect(featureDetail.entityCharts?.topByHours[0].id).toBe(301);
+    expect(featureDetail.entityCharts?.recentlyWorked[0].id).toBe(302);
+
+    const projectDetail = await client.getActivityDetail(
+      'https://ptxit.tpondemand.com',
+      'valid-token',
+      'Project',
+      141746
+    );
+    expect(projectDetail.kind).toBe('Project');
+    expect(projectDetail.typeBadge).toBe('Project');
+    expect(projectDetail.relatedTasks).toHaveLength(2);
+    expect(projectDetail.entityCharts?.totalTasksAnalyzed).toBe(2);
+  });
 });

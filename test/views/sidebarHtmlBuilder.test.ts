@@ -50,6 +50,10 @@ describe('buildSidebarWebviewHtml', () => {
     expect(html).toContain('openSettingsMenu');
     expect(html).toContain('--vscode-activityBarBadge-background');
     expect(html).not.toContain('access_token');
+    expect(html).toContain('Busca para agregar');
+    expect(html).toContain('ts-empty-center');
+    expect(html).not.toContain('fill="none"');
+    expect(html).not.toContain('stroke="currentColor"');
     // Garantiza que ningún atributo inline `style="..."` sea bloqueado por CSP estricta
     expect(html).not.toMatch(/\sstyle\s*=/i);
     expect(html).toContain('padding: 6px 34px 6px 12px');

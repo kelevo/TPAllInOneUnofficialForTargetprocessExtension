@@ -15,7 +15,7 @@ export interface SidebarHtmlOptions {
 export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
   const { cspSource, nonce } = options;
 
-  const EXPAND_MORE_SVG = `<svg class="select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9.61295 4.08997L6.49599 7.20694L3.37903 4.08997C3.06572 3.77667 2.55962 3.77667 2.24631 4.08997C1.93301 4.40328 1.93301 4.90938 2.24631 5.22268L5.93365 8.91002C6.24695 9.22332 6.75306 9.22332 7.06636 8.91002L10.7537 5.22268C11.067 4.90938 11.067 4.40328 10.7537 4.08997C10.4404 3.7847 9.92625 3.77667 9.61295 4.08997V4.08997Z" fill="currentColor"/></svg>`;
+  const EXPAND_MORE_SVG = `<svg class="select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M9.61295 4.08997L6.49599 7.20694L3.37903 4.08997C3.06572 3.77667 2.55962 3.77667 2.24631 4.08997C1.93301 4.40328 1.93301 4.90938 2.24631 5.22268L5.93365 8.91002C6.24695 9.22332 6.75306 9.22332 7.06636 8.91002L10.7537 5.22268C11.067 4.90938 11.067 4.40328 10.7537 4.08997C10.4404 3.7847 9.92625 3.77667 9.61295 4.08997V4.08997Z"/></svg>`;
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -775,6 +775,53 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       border-color: var(--tp-accent);
     }
 
+    .ts-empty-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 26px 12px 14px;
+      min-height: 180px;
+    }
+
+    .ts-empty-icon {
+      width: 42px;
+      height: 42px;
+      color: var(--tp-muted);
+      opacity: 0.78;
+    }
+
+    .ts-empty-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--tp-fg);
+    }
+
+    .ts-empty-subtitle {
+      font-size: 11.5px;
+      color: var(--tp-muted);
+      max-width: 260px;
+      line-height: 1.4;
+    }
+
+    .ts-quick-search-wrap {
+      width: 100%;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .ts-quick-results {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
     .ts-day-cell.selected .ts-day-name {
       color: var(--tp-accent-fg);
       opacity: 0.9;
@@ -1369,8 +1416,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       <header class="welcome-row">
         <div class="welcome-left">
           <img id="userAvatarImg" class="user-avatar hidden" alt="Avatar de usuario" />
-          <svg id="userAvatarFallback" class="welcome-icon" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M14.9875 2.5C8.0875 2.5 2.5 8.1 2.5 15C2.5 21.9 8.0875 27.5 14.9875 27.5C21.9 27.5 27.5 21.9 27.5 15C27.5 8.1 21.9 2.5 14.9875 2.5ZM15 25C9.475 25 5 20.525 5 15C5 9.475 9.475 5 15 5C20.525 5 25 9.475 25 15C25 20.525 20.525 25 15 25ZM19.375 13.75C20.4125 13.75 21.25 12.9125 21.25 11.875C21.25 10.8375 20.4125 10 19.375 10C18.3375 10 17.5 10.8375 17.5 11.875C17.5 12.9125 18.3375 13.75 19.375 13.75ZM10.625 13.75C11.6625 13.75 12.5 12.9125 12.5 11.875C12.5 10.8375 11.6625 10 10.625 10C9.5875 10 8.75 10.8375 8.75 11.875C8.75 12.9125 9.5875 13.75 10.625 13.75ZM15 21.875C17.5375 21.875 19.75 20.4875 20.9375 18.4375C21.175 18.025 20.875 17.5 20.3875 17.5H9.6125C9.1375 17.5 8.825 18.025 9.0625 18.4375C10.25 20.4875 12.4625 21.875 15 21.875Z" fill="currentColor"/>
+          <svg id="userAvatarFallback" class="welcome-icon" width="30" height="30" viewBox="0 0 30 30" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M14.9875 2.5C8.0875 2.5 2.5 8.1 2.5 15C2.5 21.9 8.0875 27.5 14.9875 27.5C21.9 27.5 27.5 21.9 27.5 15C27.5 8.1 21.9 2.5 14.9875 2.5ZM15 25C9.475 25 5 20.525 5 15C5 9.475 9.475 5 15 5C20.525 5 25 9.475 25 15C25 20.525 20.525 25 15 25ZM19.375 13.75C20.4125 13.75 21.25 12.9125 21.25 11.875C21.25 10.8375 20.4125 10 19.375 10C18.3375 10 17.5 10.8375 17.5 11.875C17.5 12.9125 18.3375 13.75 19.375 13.75ZM10.625 13.75C11.6625 13.75 12.5 12.9125 12.5 11.875C12.5 10.8375 11.6625 10 10.625 10C9.5875 10 8.75 10.8375 8.75 11.875C8.75 12.9125 9.5875 13.75 10.625 13.75ZM15 21.875C17.5375 21.875 19.75 20.4875 20.9375 18.4375C21.175 18.025 20.875 17.5 20.3875 17.5H9.6125C9.1375 17.5 8.825 18.025 9.0625 18.4375C10.25 20.4875 12.4625 21.875 15 21.875Z"/>
           </svg>
           <span id="welcomeText" class="welcome-text">Bienvenid@</span>
         </div>
@@ -1378,12 +1425,12 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
           <span class="info-tooltip-wrap">
             <button id="modeInfoBtn" class="info-icon-btn" type="button" title="El MCP y sus skills (/tp-*) son solo lectura (GET). Dentro de la extensión sí puedes agregar horas y comentarios manualmente." aria-label="Información sobre modo solo lectura del MCP y escritura manual en la extensión" aria-describedby="modeInfoTooltip">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-9h2v6h-2v-6zm0-4h2v2h-2V7z"/>
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
               </svg>
             </button>
             <span id="modeInfoTooltip" class="info-tooltip" role="tooltip">El servidor MCP y sus skills (<code>/tp-*</code>) son estrictamente de solo lectura (GET), pero dentro de esta extensión sí puedes agregar horas y publicar comentarios manualmente.</span>
           </span>
-          <button id="tabTree" class="tree-icon-btn active" type="button" title="Abrir Árbol completo" aria-label="Árbol completo">
+          <button id="tabTree" class="tree-icon-btn" type="button" title="Abrir Árbol completo" aria-label="Árbol completo">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 2L6 10h3.5L5 17h5v5h4v-5h5l-4.5-7H18L12 2z"/>
             </svg>
@@ -1394,8 +1441,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             </svg>
           </button>
           <button id="gearBtn" class="gear-btn" type="button" title="Opciones de Targetprocess" aria-label="Opciones">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M14.5725 9.735C14.6025 9.495 14.625 9.255 14.625 9C14.625 8.745 14.6025 8.505 14.5725 8.265L16.155 7.0275C16.2975 6.915 16.335 6.7125 16.245 6.5475L14.745 3.9525C14.655 3.7875 14.4525 3.7275 14.2875 3.7875L12.42 4.5375C12.03 4.2375 11.61 3.99 11.1525 3.8025L10.8675 1.815C10.845 1.635 10.6875 1.5 10.5 1.5H7.5C7.3125 1.5 7.155 1.635 7.1325 1.815L6.8475 3.8025C6.39 3.99 5.97 4.245 5.58 4.5375L3.7125 3.7875C3.54 3.72 3.345 3.7875 3.255 3.9525L1.755 6.5475C1.6575 6.7125 1.7025 6.915 1.845 7.0275L3.4275 8.265C3.3975 8.505 3.375 8.7525 3.375 9C3.375 9.2475 3.3975 9.495 3.4275 9.735L1.845 10.9725C1.7025 11.085 1.665 11.2875 1.755 11.4525L3.255 14.0475C3.345 14.2125 3.5475 14.2725 3.7125 14.2125L5.58 13.4625C5.97 13.7625 6.39 14.01 6.8475 14.1975L7.1325 16.185C7.155 16.365 7.3125 16.5 7.5 16.5H10.5C10.6875 16.5 10.845 16.365 10.8675 16.185L11.1525 14.1975C11.61 14.01 12.03 13.755 12.42 13.4625L14.2875 14.2125C14.46 14.28 14.655 14.2125 14.745 14.0475L16.245 11.4525C16.335 11.2875 16.2975 11.085 16.155 10.9725L14.5725 9.735V9.735ZM9 11.625C7.5525 11.625 6.375 10.4475 6.375 9C6.375 7.5525 7.5525 6.375 9 6.375C10.4475 6.375 11.625 7.5525 11.625 9C11.625 10.4475 10.4475 11.625 9 11.625Z" fill="currentColor"/>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M14.5725 9.735C14.6025 9.495 14.625 9.255 14.625 9C14.625 8.745 14.6025 8.505 14.5725 8.265L16.155 7.0275C16.2975 6.915 16.335 6.7125 16.245 6.5475L14.745 3.9525C14.655 3.7875 14.4525 3.7275 14.2875 3.7875L12.42 4.5375C12.03 4.2375 11.61 3.99 11.1525 3.8025L10.8675 1.815C10.845 1.635 10.6875 1.5 10.5 1.5H7.5C7.3125 1.5 7.155 1.635 7.1325 1.815L6.8475 3.8025C6.39 3.99 5.97 4.245 5.58 4.5375L3.7125 3.7875C3.54 3.72 3.345 3.7875 3.255 3.9525L1.755 6.5475C1.6575 6.7125 1.7025 6.915 1.845 7.0275L3.4275 8.265C3.3975 8.505 3.375 8.7525 3.375 9C3.375 9.2475 3.3975 9.495 3.4275 9.735L1.845 10.9725C1.7025 11.085 1.665 11.2875 1.755 11.4525L3.255 14.0475C3.345 14.2125 3.5475 14.2725 3.7125 14.2125L5.58 13.4625C5.97 13.7625 6.39 14.01 6.8475 14.1975L7.1325 16.185C7.155 16.365 7.3125 16.5 7.5 16.5H10.5C10.6875 16.5 10.845 16.365 10.8675 16.185L11.1525 14.1975C11.61 14.01 12.03 13.755 12.42 13.4625L14.2875 14.2125C14.46 14.28 14.655 14.2125 14.745 14.0475L16.245 11.4525C16.335 11.2875 16.2975 11.085 16.155 10.9725L14.5725 9.735V9.735ZM9 11.625C7.5525 11.625 6.375 10.4475 6.375 9C6.375 7.5525 7.5525 6.375 9 6.375C10.4475 6.375 11.625 7.5525 11.625 9C11.625 10.4475 10.4475 11.625 9 11.625Z"/>
             </svg>
           </button>
         </div>
@@ -1580,15 +1627,17 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
     let selectedTimesheetDayIdx = null;
     let hasInitializedTodayDay = false;
     let selectedTimesheetStage = 'ALL';
+    let tsQuickAddSearch = '';
     let state = {
       authenticated: false,
       loading: false,
       user: null,
-      mainTab: 'TREE',
+      mainTab: 'TIMESHEET',
       treeNodes: [],
       treeSearch: '',
       timesheet: null,
       timesheetKinds: ['Task', 'UserStory', 'Bug'],
+      timesheetSearchTasks: [],
       exportMonths: [],
       nestedViews: [],
       selectedViewId: null,
@@ -1861,7 +1910,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const chevron = hasChildren
           ? '<svg class="tree-chevron-svg' + (isCollapsed ? ' collapsed' : '') + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>'
           : '';
-        const isSelectable = ['Feature', 'UserStory', 'Task', 'Bug'].includes(node.kind) && typeof node.id === 'number';
+        const isSelectable = ['Project', 'Feature', 'UserStory', 'Task', 'Bug'].includes(node.kind) && typeof node.id === 'number';
         const itemKey = isSelectable ? node.kind + ':' + node.id : '';
         const selectedClass = itemKey && state.selectedItemKey === itemKey ? ' selected' : '';
         const depthClass = 'depth-' + Math.min(depth, 5);
@@ -1984,10 +2033,85 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
           });
 
       if (visibleRows.length === 0) {
-        const emptyMsg = selectedTimesheetDayIdx !== null && ts.days[selectedTimesheetDayIdx]
-          ? 'No hay actividades con horas registradas el ' + ts.days[selectedTimesheetDayIdx].dayShort + ' ' + ts.days[selectedTimesheetDayIdx].dateLabel + ' (haz clic en el día activo para ver toda la semana).'
-          : 'No hay actividades que coincidan con el filtro seleccionado.';
-        els.tsCardsList.innerHTML = '<div class="empty-state">' + escapeHtml(emptyMsg) + '</div>';
+        const dayObj = selectedTimesheetDayIdx !== null ? ts.days[selectedTimesheetDayIdx] : null;
+        const emptyTitle = dayObj
+          ? (dayObj.isToday ? 'Aún no hay horas capturadas hoy' : 'Sin horas registradas el ' + dayObj.dayShort + ' ' + dayObj.dateLabel)
+          : 'Sin actividades con este filtro';
+        const emptySub = 'Busca una tarea abajo para abrirla y capturar horas inmediatamente.';
+        const sadFaceSvg = '<svg class="ts-empty-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM15.5 8c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zm-7 0c.83 0 1.5.67 1.5 1.5S9.33 11 8.5 11 7 10.33 7 9.5 7.67 8 8.5 8zm3.5 6c2.33 0 4.32 1.45 5.12 3.5h-1.67c-.69-1.19-1.97-2-3.45-2s-2.75.81-3.45 2H6.88c.8-2.05 2.79-3.5 5.12-3.5z"/></svg>';
+
+        els.tsCardsList.innerHTML =
+          '<div class="ts-empty-center">' +
+            sadFaceSvg +
+            '<div class="ts-empty-title">' + escapeHtml(emptyTitle) + '</div>' +
+            '<div class="ts-empty-subtitle">' + escapeHtml(emptySub) + '</div>' +
+            '<div class="ts-quick-search-wrap">' +
+              '<input id="tsQuickAddSearchInput" class="pill-input" type="search" placeholder="Busca para agregar" value="' + escapeHtml(tsQuickAddSearch) + '" aria-label="Busca para agregar horas a una task" />' +
+              '<div id="tsQuickAddResults" class="ts-quick-results"></div>' +
+            '</div>' +
+          '</div>';
+
+        const renderQuickResults = () => {
+          const resultsEl = document.getElementById('tsQuickAddResults');
+          if (!resultsEl) return;
+          const q = tsQuickAddSearch.trim().toLowerCase();
+          if (!q) {
+            resultsEl.innerHTML = '';
+            return;
+          }
+          const pool = Array.isArray(state.timesheetSearchTasks) && state.timesheetSearchTasks.length > 0
+            ? state.timesheetSearchTasks
+            : allRows.map((r) => ({
+                id: r.entityId,
+                kind: r.entityKind,
+                typeBadge: r.typeBadge,
+                title: r.title,
+                canonicalStage: r.state,
+                project: r.projectName ? { id: 0, name: r.projectName } : undefined,
+                progress: { timeSpentHours: r.rowTotalHours, timeRemainHours: r.remainHours }
+              }));
+          const matches = pool
+            .filter((t) => {
+              const hay = ('#' + t.id + ' ' + (t.title || '') + ' ' + (t.project ? t.project.name : '') + ' ' + (t.canonicalStage || '')).toLowerCase();
+              return hay.includes(q);
+            })
+            .slice(0, 12);
+
+          if (matches.length === 0) {
+            resultsEl.innerHTML = '<div class="empty-state">No se encontraron tasks con "' + escapeHtml(tsQuickAddSearch) + '".</div>';
+            return;
+          }
+
+          resultsEl.innerHTML = matches.map((t) =>
+            '<article class="activity-card" data-kind="' + escapeHtml(t.kind || 'Task') + '" data-id="' + t.id + '">' +
+              '<div class="card-top">' +
+                '<span class="card-id">#' + t.id + '</span>' +
+                '<span class="type-pill">' + escapeHtml(t.typeBadge || 'Task') + '</span>' +
+                '<span class="card-title">' + escapeHtml(t.title) + '</span>' +
+                '<span class="stage-badge">' + escapeHtml(displayStageLabel(t.canonicalStage)) + '</span>' +
+              '</div>' +
+              (t.project ? '<div class="card-parent">Proyecto: ' + escapeHtml(t.project.name) + '</div>' : '') +
+            '</article>'
+          ).join('');
+
+          resultsEl.querySelectorAll('.activity-card').forEach((card) => {
+            card.addEventListener('click', () => {
+              post('selectActivity', {
+                kind: card.getAttribute('data-kind') || 'Task',
+                id: Number(card.getAttribute('data-id'))
+              });
+            });
+          });
+        };
+
+        const quickInput = document.getElementById('tsQuickAddSearchInput');
+        if (quickInput) {
+          quickInput.addEventListener('input', () => {
+            tsQuickAddSearch = quickInput.value || '';
+            renderQuickResults();
+          });
+        }
+        renderQuickResults();
         return;
       }
 

@@ -1,3 +1,4 @@
+import { buildEntityDetailCharts } from '../domain/entityDetailCharts';
 import { TpAuthError, TpNetworkError } from '../domain/errors';
 import { sanitizeErrorMessage } from '../domain/errorSanitizer';
 import { sanitizeTpHtml } from '../domain/htmlSanitizer';
@@ -33,6 +34,7 @@ import {
   TpAssigneeRef,
   TpCommentItem,
   TpCustomFieldItem,
+  TpDetailEntityKind,
   TpEntityStateRef,
   TpFilterCatalogs,
   TpParentRef,
@@ -54,10 +56,16 @@ export interface TargetprocessClientOptions {
   readonly logger?: SanitizedLogger;
 }
 
+interface TpRawProcess {
+  Id?: number;
+  Name?: string;
+}
+
 interface TpRawProject {
   Id?: number;
   Name?: string;
   IsActive?: boolean;
+  Process?: TpRawProcess | null;
 }
 
 interface TpRawTeam {
@@ -70,6 +78,7 @@ interface TpRawEntityState {
   Name?: string;
   NumericPriority?: number;
   EntityType?: { Name?: string } | null;
+  Process?: TpRawProcess | null;
 }
 
 interface TpRawGeneralUser {
@@ -118,6 +127,7 @@ interface TpRawEntity {
   Description?: string | null;
   CustomFields?: TpRawCustomField[] | null;
   EntityState?: TpRawEntityState | null;
+  Process?: TpRawProcess | null;
   Project?: TpRawProject | null;
   Team?: TpRawTeam | null;
   Feature?: TpRawEntity | null;
@@ -142,6 +152,14 @@ const DEFAULT_MAX_PAGES = 5;
 const DEFAULT_PAGE_SIZE = 200;
 
 const COLLECTION_PATHS: Readonly<Record<TpActivityKind, string>> = {
+  Feature: '/api/v1/Features',
+  UserStory: '/api/v1/UserStories',
+  Task: '/api/v1/Tasks',
+  Bug: '/api/v1/Bugs'
+};
+
+const DETAIL_COLLECTION_PATHS: Readonly<Record<TpDetailEntityKind, string>> = {
+  Project: '/api/v1/Projects',
   Feature: '/api/v1/Features',
   UserStory: '/api/v1/UserStories',
   Task: '/api/v1/Tasks',
@@ -868,17 +886,18 @@ export class TargetprocessClient {
   public async getActivityDetail(
     instanceUrl: string,
     apiKey: string,
-    kind: TpActivityKind,
+    kind: TpDetailEntityKind,
     id: number
   ): Promise<TpActivityDetail> {
     const baseUrl = validateHttpsInstanceUrl(instanceUrl);
     const token = validateApiKey(apiKey);
-    const endpointPath = `${COLLECTION_PATHS[kind]}/${id}`;
+    const endpointPath = `${DETAIL_COLLECTION_PATHS[kind]}/${id}`;
     const includeSpec = this.buildDetailIncludeSpec(kind);
+    const fallbackIncludeSpec = this.buildDetailFallbackIncludeSpec(kind);
 
-    const [raw, relatedTasksResult, commentsResult, attachmentsResult, availableStatesResult] =
-      await Promise.all([
-        this.getJson<TpRawEntity>(
+    const fetchMainEntity = async (): Promise<TpRawEntity> => {
+      try {
+        return await this.getJson<TpRawEntity>(
           baseUrl,
           endpointPath,
           {
@@ -886,18 +905,101 @@ export class TargetprocessClient {
             include: includeSpec
           },
           token
-        ),
-        kind === 'Feature'
-          ? this.fetchFeatureTasksSafe(baseUrl, token, id)
-          : Promise.resolve<TpRelatedTaskItem[]>([]),
-        this.fetchEntityCommentsSafe(baseUrl, token, id),
-        this.fetchEntityAttachmentsSafe(baseUrl, token, id),
-        this.fetchAvailableStatesSafe(baseUrl, token, kind)
-      ]);
+        );
+      } catch (error) {
+        if (error instanceof TpNetworkError && error.statusCode === 400) {
+          this.logger?.info(
+            `GET ${endpointPath} devolvió HTTP 400 con include extendido; reintentando con include seguro.`
+          );
+          return this.getJson<TpRawEntity>(
+            baseUrl,
+            endpointPath,
+            {
+              format: 'json',
+              include: fallbackIncludeSpec
+            },
+            token
+          );
+        }
+        throw error;
+      }
+    };
 
-    const baseItem = mapActivityItem(baseUrl, kind, raw);
-    if (!baseItem) {
+    const [raw, relatedTasksResult, commentsResult, attachmentsResult] = await Promise.all([
+      fetchMainEntity(),
+      kind === 'Feature' || kind === 'UserStory' || kind === 'Project'
+        ? this.fetchRelatedTasksForEntitySafe(baseUrl, token, kind, id)
+        : Promise.resolve<TpRelatedTaskItem[]>([]),
+      this.fetchEntityCommentsSafe(baseUrl, token, id),
+      this.fetchEntityAttachmentsSafe(baseUrl, token, id)
+    ]);
+
+    if (typeof raw.Id !== 'number') {
       throw new TpNetworkError(`No se encontró la entidad #${id} en Targetprocess.`);
+    }
+
+    const rawStage = raw.EntityState?.Name?.trim() || 'Sin etapa';
+    const stateId = typeof raw.EntityState?.Id === 'number' ? raw.EntityState.Id : undefined;
+    const processId =
+      typeof raw.EntityState?.Process?.Id === 'number'
+        ? raw.EntityState.Process.Id
+        : typeof raw.Project?.Process?.Id === 'number'
+          ? raw.Project.Process.Id
+          : typeof raw.Process?.Id === 'number'
+            ? raw.Process.Id
+            : undefined;
+
+    const currentStateRef: TpEntityStateRef | undefined =
+      stateId !== undefined && rawStage !== 'Sin etapa'
+        ? { id: stateId, name: rawStage, entityType: kind }
+        : undefined;
+
+    const availableStatesResult = await this.fetchAvailableStatesSafe(
+      baseUrl,
+      token,
+      kind,
+      processId,
+      currentStateRef
+    );
+
+    let baseDetail: Omit<
+      TpActivityDetail,
+      | 'stateId'
+      | 'processId'
+      | 'sanitizedDescriptionHtml'
+      | 'hasDescription'
+      | 'relatedTasks'
+      | 'entityCharts'
+      | 'comments'
+      | 'attachments'
+      | 'customFields'
+      | 'availableStates'
+    >;
+
+    if (kind === 'Project') {
+      baseDetail = {
+        id: raw.Id,
+        kind: 'Project',
+        typeBadge: 'Project',
+        title: raw.Name?.trim() || `Project #${raw.Id}`,
+        rawStage,
+        canonicalStage: normalizeStage(rawStage),
+        project: { id: raw.Id, name: raw.Name?.trim() || `Project #${raw.Id}` },
+        team: mapTeam(raw.Team),
+        assignees: mapAssignees(raw.Assignments),
+        progress: mapProgress(raw),
+        createDate: parseTpDate(raw.CreateDate),
+        modifyDate: parseTpDate(raw.ModifyDate),
+        plannedStartDate: parseTpDate(raw.PlannedStartDate),
+        plannedEndDate: parseTpDate(raw.PlannedEndDate),
+        entityUrl: `${baseUrl}/entity/${raw.Id}`
+      };
+    } else {
+      const mapped = mapActivityItem(baseUrl, kind, raw);
+      if (!mapped) {
+        throw new TpNetworkError(`No se encontró la entidad #${id} en Targetprocess.`);
+      }
+      baseDetail = mapped;
     }
 
     const customFields: TpCustomFieldItem[] = Array.isArray(raw.CustomFields)
@@ -927,12 +1029,19 @@ export class TargetprocessClient {
       : [];
 
     const sanitizedDescriptionHtml = sanitizeTpHtml(raw.Description);
+    const entityCharts =
+      kind === 'Project' || kind === 'Feature' || kind === 'UserStory'
+        ? buildEntityDetailCharts(relatedTasksResult)
+        : undefined;
+
     return {
-      ...baseItem,
-      stateId: typeof raw.EntityState?.Id === 'number' ? raw.EntityState.Id : undefined,
+      ...baseDetail,
+      stateId,
+      processId,
       sanitizedDescriptionHtml,
       hasDescription: sanitizedDescriptionHtml.length > 0,
       relatedTasks: relatedTasksResult,
+      entityCharts,
       comments: commentsResult,
       attachments: attachmentsResult.length > 0 ? attachmentsResult : undefined,
       customFields,
@@ -943,17 +1052,58 @@ export class TargetprocessClient {
   private async fetchAvailableStatesSafe(
     baseUrl: string,
     apiKey: string,
-    kind: TpActivityKind
+    kind: TpDetailEntityKind,
+    processId?: number,
+    currentState?: TpEntityStateRef
   ): Promise<TpEntityStateRef[]> {
-    try {
-      const rawStates = await this.fetchCollection<TpRawEntityState>(
-        baseUrl,
-        '/api/v1/EntityStates',
-        `(EntityType.Name eq '${kind}')`,
-        '[Id,Name,NumericPriority,EntityType[Name]]',
-        apiKey,
-        1
+    const ensureCurrentState = (states: TpEntityStateRef[]): TpEntityStateRef[] => {
+      if (!currentState) {
+        return states;
+      }
+      const hasById = states.some((s) => s.id === currentState.id);
+      if (hasById) {
+        return states;
+      }
+      // Si ya existe otro estado con el mismo nombre (de otro proceso), reemplazarlo por el ID real
+      const filtered = states.filter(
+        (s) => s.name.toLowerCase() !== currentState.name.toLowerCase()
       );
+      return [currentState, ...filtered];
+    };
+
+    try {
+      let rawStates: TpRawEntityState[] = [];
+      if (typeof processId === 'number' && processId > 0) {
+        try {
+          rawStates = await this.fetchCollection<TpRawEntityState>(
+            baseUrl,
+            '/api/v1/EntityStates',
+            `(EntityType.Name eq '${kind}') and (Process.Id eq ${processId})`,
+            '[Id,Name,NumericPriority,EntityType[Name]]',
+            apiKey,
+            1
+          );
+        } catch (procErr) {
+          if (procErr instanceof TpAuthError) {
+            throw procErr;
+          }
+          this.logger?.info(
+            `Consulta de EntityStates filtrada por Process.Id=${processId} no disponible; degradando a filtro por tipo ${kind}.`
+          );
+        }
+      }
+
+      if (rawStates.length === 0) {
+        rawStates = await this.fetchCollection<TpRawEntityState>(
+          baseUrl,
+          '/api/v1/EntityStates',
+          `(EntityType.Name eq '${kind}')`,
+          '[Id,Name,NumericPriority,EntityType[Name]]',
+          apiKey,
+          1
+        );
+      }
+
       const deduped = new Map<string, TpEntityStateRef>();
       for (const s of rawStates) {
         if (typeof s.Id !== 'number' || typeof s.Name !== 'string' || !s.Name.trim()) {
@@ -961,7 +1111,9 @@ export class TargetprocessClient {
         }
         const name = s.Name.trim();
         const key = name.toLowerCase();
-        if (!deduped.has(key)) {
+        const existing = deduped.get(key);
+        // Priorizar siempre el estado que coincide con el ID real actual de la entidad
+        if (!existing || (currentState && s.Id === currentState.id)) {
           deduped.set(key, {
             id: s.Id,
             name,
@@ -970,9 +1122,11 @@ export class TargetprocessClient {
           });
         }
       }
-      return Array.from(deduped.values()).sort(
+
+      const sorted = Array.from(deduped.values()).sort(
         (a, b) => (a.numericPriority ?? 999) - (b.numericPriority ?? 999)
       );
+      return ensureCurrentState(sorted);
     } catch (error) {
       if (error instanceof TpAuthError) {
         throw error;
@@ -980,7 +1134,7 @@ export class TargetprocessClient {
       this.logger?.error(
         `No se pudieron cargar los estados disponibles para ${kind}: ${sanitizeErrorMessage(error, [apiKey])}`
       );
-      return [];
+      return currentState ? [currentState] : [];
     }
   }
 
@@ -1022,12 +1176,20 @@ export class TargetprocessClient {
     }
   }
 
-  private async fetchFeatureTasksSafe(
+  private async fetchRelatedTasksForEntitySafe(
     baseUrl: string,
     apiKey: string,
-    featureId: number
+    kind: 'Project' | 'Feature' | 'UserStory',
+    entityId: number
   ): Promise<TpRelatedTaskItem[]> {
-    const whereClause = `(UserStory.Feature.Id eq ${featureId})`;
+    const whereClause =
+      kind === 'Feature'
+        ? `(UserStory.Feature.Id eq ${entityId})`
+        : kind === 'UserStory'
+          ? `(UserStory.Id eq ${entityId})`
+          : `(Project.Id eq ${entityId})`;
+    const maxPages = kind === 'Project' ? 1 : 2;
+    const orderBy = kind === 'Project' ? 'ModifyDate' : undefined;
     const fullInclude =
       '[Id,Name,EntityState[Name],UserStory[Id,Name],Assignments[GeneralUser[Id,FullName,FirstName,LastName,Login]],Progress,TimeSpent,TimeRemain,Effort,ModifyDate]';
     const minimalInclude =
@@ -1042,12 +1204,13 @@ export class TargetprocessClient {
           whereClause,
           fullInclude,
           apiKey,
-          2
+          maxPages,
+          orderBy
         );
       } catch (error) {
         if (error instanceof TpNetworkError && error.statusCode === 400) {
           this.logger?.info(
-            `GET /api/v1/Tasks para Feature #${featureId} devolvió HTTP 400; reintentando con include mínimo.`
+            `GET /api/v1/Tasks para ${kind} #${entityId} devolvió HTTP 400; reintentando con include mínimo.`
           );
           rawTasks = await this.fetchCollection<TpRawEntity>(
             baseUrl,
@@ -1055,7 +1218,8 @@ export class TargetprocessClient {
             whereClause,
             minimalInclude,
             apiKey,
-            2
+            maxPages,
+            orderBy
           );
         } else {
           throw error;
@@ -1082,7 +1246,7 @@ export class TargetprocessClient {
         throw error;
       }
       this.logger?.error(
-        `No se pudieron cargar las Tasks de la Feature #${featureId}: ${sanitizeErrorMessage(error, [apiKey])}`
+        `No se pudieron cargar las Tasks de ${kind} #${entityId}: ${sanitizeErrorMessage(error, [apiKey])}`
       );
       return [];
     }
@@ -1137,7 +1301,21 @@ export class TargetprocessClient {
     }
   }
 
-  private buildDetailIncludeSpec(kind: TpActivityKind): string {
+  private buildDetailIncludeSpec(kind: TpDetailEntityKind): string {
+    if (kind === 'Project') {
+      return '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate,PlannedStartDate,PlannedEndDate]';
+    }
+    return this.buildListIncludeSpec(kind)
+      .replace(
+        '[Id,Name,EntityState[Name],Project[Id,Name],',
+        '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Project[Id,Name,Process[Id,Name]],'
+      );
+  }
+
+  private buildDetailFallbackIncludeSpec(kind: TpDetailEntityKind): string {
+    if (kind === 'Project') {
+      return '[Id,Name,Description,CustomFields,EntityState[Id,Name],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
+    }
     return this.buildListIncludeSpec(kind).replace(
       '[Id,Name,EntityState[Name],',
       '[Id,Name,Description,CustomFields,EntityState[Id,Name],'

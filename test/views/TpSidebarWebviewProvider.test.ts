@@ -120,9 +120,12 @@ describe('TpSidebarWebviewProvider', () => {
     await provider.refresh();
     const initial = provider.buildStatePayload();
     expect(initial.authenticated).toBe(true);
-    expect(initial.mainTab).toBe('TREE');
+    expect(initial.mainTab).toBe('TIMESHEET');
     expect(initial.user?.avatarDataUri).toBe('data:image/png;base64,iVBORw0KGgo=');
-    expect(initial.treeNodes).toHaveLength(1);
+    expect(initial.timesheet?.days).toHaveLength(7);
+
+    await provider.handleMessage({ type: 'switchMainTab', payload: { tab: 'TREE' } });
+    expect(provider.buildStatePayload().treeNodes).toHaveLength(1);
 
     await provider.handleMessage({ type: 'switchMainTab', payload: { tab: 'TIMESHEET' } });
     expect(provider.buildStatePayload().timesheet?.days).toHaveLength(7);
@@ -217,6 +220,46 @@ describe('TpSidebarWebviewProvider', () => {
 
     // Un refresco posterior con la misma notificación no vuelve a spammear el toast nativo
     await provider.handleMessage({ type: 'updateFilter', payload: { searchText: '' } });
+    expect(vscodeMocks.showInformationMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('precarga notificaciones en segundo plano al iniciar el IDE antes de abrir el Sidebar', async () => {
+    vscodeMocks.showInformationMessage.mockClear();
+    const onUnreadCountChanged = vi.fn();
+
+    const client = {
+      validateConnection: vi.fn(async () => ({ id: 42, fullName: 'Patrick J. Hernandez' })),
+      getUserAvatarDataUri: vi.fn(async () => undefined),
+      getMyCreatedTestPlans: vi.fn(async () => []),
+      getViewActivities: vi.fn(async () => [
+        {
+          id: 5002,
+          kind: 'Task' as const,
+          typeBadge: 'Task' as const,
+          title: 'Cerrar despliegue',
+          rawStage: 'En progreso',
+          canonicalStage: normalizeStage('En progreso'),
+          project: { id: 10, name: 'Proyecto Demo' },
+          assignees: [{ id: 42, fullName: 'Patrick J. Hernandez' }],
+          progress: { timeSpentHours: 6, timeRemainHours: 0, percent: 100 },
+          entityUrl: 'https://ptxit.tpondemand.com/entity/5002'
+        }
+      ])
+    } as unknown as TargetprocessClient;
+
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth('token-startup'),
+      client,
+      getLatestLoggedDateIso: () => '2099-12-31',
+      onUnreadCountChanged,
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu: vi.fn(async () => undefined),
+      onSelectActivity: vi.fn(async () => undefined)
+    });
+
+    // Sin haber llamado resolveWebviewView (Sidebar cerrado al iniciar el IDE)
+    await provider.preloadNotificationsInBackground();
+    expect(onUnreadCountChanged).toHaveBeenCalledWith(1);
     expect(vscodeMocks.showInformationMessage).toHaveBeenCalledTimes(1);
   });
 });

@@ -34,6 +34,9 @@ describe('buildTimesheetWebviewHtml', () => {
     expect(html).not.toContain('<th>Proyecto</th>');
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('access_token');
+    expect(html).toContain('tsSearchInput');
+    expect(html).not.toContain('fill="none"');
+    expect(html).not.toContain('stroke="currentColor"');
     expect(html).not.toMatch(/\sstyle\s*=/i);
     expect(html).not.toContain('>×<');
     expect(html).toContain('modal-close-btn');

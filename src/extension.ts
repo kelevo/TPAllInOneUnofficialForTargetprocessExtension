@@ -34,6 +34,7 @@ const CMD_SHOW_LOGS = 'tpExtension.showLogs';
 const CMD_INSTALL_SKILLS_MCP = 'tpExtension.installSkillsAndMcp';
 const CMD_SHOW_WELCOME = 'tpExtension.showWelcome';
 const CMD_OPEN_TIMESHEET = 'tpExtension.openTimesheet';
+const CMD_OPEN_NOTIFICATIONS = 'tpExtension.openNotifications';
 
 function createSanitizedLogger(outputChannel: vscode.OutputChannel): SanitizedLogger {
   const writeLine = (level: 'INFO' | 'ERROR', message: string): void => {
@@ -426,6 +427,9 @@ export function activate(context: vscode.ExtensionContext): void {
     onSelectTestCase: async (id) => {
       await detailPanel.showTestCase(id);
     },
+    onUnreadCountChanged: (count) => {
+      statusBarAndReminder?.setUnreadNotificationsCount(count);
+    },
     onOpenFullTimesheet: async (weekStartIso, enabledKinds) => {
       await timesheetPanel.open(weekStartIso, enabledKinds);
     },
@@ -455,9 +459,15 @@ export function activate(context: vscode.ExtensionContext): void {
     client,
     globalState: context.globalState,
     openTimesheetCommand: CMD_OPEN_TIMESHEET,
+    openNotificationsCommand: CMD_OPEN_NOTIFICATIONS,
     onOpenTimesheet: openTimesheet,
     logger
   });
+
+  const openNotifications = async (): Promise<void> => {
+    await vscode.commands.executeCommand('workbench.view.extension.targetprocess-sdd');
+    await sidebarProvider.openNotificationsTab();
+  };
 
   const refreshActivities = async (): Promise<void> => {
     const hasCredentials = await authService.hasCredentials();
@@ -503,14 +513,16 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(CMD_SHOW_LOGS, showLogs),
     vscode.commands.registerCommand(CMD_INSTALL_SKILLS_MCP, installSkillsAndMcp),
     vscode.commands.registerCommand(CMD_SHOW_WELCOME, showWelcome),
-    vscode.commands.registerCommand(CMD_OPEN_TIMESHEET, openTimesheet)
+    vscode.commands.registerCommand(CMD_OPEN_TIMESHEET, openTimesheet),
+    vscode.commands.registerCommand(CMD_OPEN_NOTIFICATIONS, openNotifications)
   );
 
-  // Arranque no bloqueante: pantalla de bienvenida en nueva versión + Status Bar y temporizador 17:00
+  // Arranque no bloqueante: pantalla de bienvenida en nueva versión + Status Bar + precarga de notificaciones
   void welcomePanel.showIfNewVersion();
   void statusBarAndReminder.refresh().then(() => {
     statusBarAndReminder.startDailyTimer();
     void statusBarAndReminder.evaluateReminder();
+    void sidebarProvider.preloadNotificationsInBackground();
   });
 }
 

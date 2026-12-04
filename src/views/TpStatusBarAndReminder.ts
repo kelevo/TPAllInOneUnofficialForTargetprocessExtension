@@ -15,19 +15,23 @@ export interface TpStatusBarAndReminderDeps {
   readonly client: TargetprocessClient;
   readonly globalState: GlobalStatePort;
   readonly openTimesheetCommand: string;
+  readonly openNotificationsCommand?: string;
   readonly onOpenTimesheet: () => Promise<void> | void;
   readonly logger?: SanitizedLogger;
   readonly nowProvider?: () => Date;
 }
 
 /**
- * Administra el indicador en la barra de estado (`TP actualizado hasta DD/MM/AAAA`)
- * y el temporizador diario en memoria a las 17:00 hrs (días hábiles) con control de
+ * Administra el indicador en la barra de estado (`TP actualizado hasta DD/MM/AAAA`),
+ * el contador de notificaciones sin leer visible desde el arranque del IDE,
+ * y el temporizador diario en memoria a las 17:00 hrs (días laborables) con control de
  * emisión única por día en `globalState`.
  */
 export class TpStatusBarAndReminder implements vscode.Disposable {
   private readonly statusBarItem: vscode.StatusBarItem;
+  private readonly notificationsBarItem: vscode.StatusBarItem;
   private latestLoggedDateIso: string | null = null;
+  private unreadNotificationCount = 0;
   private isConfigured = false;
   private timer: NodeJS.Timeout | undefined;
   private reminderInFlight = false;
@@ -38,6 +42,26 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
     this.statusBarItem.text = '$(clock) TP cargando...';
     this.statusBarItem.tooltip = 'Haz clic para abrir la Hoja de tiempos de Targetprocess';
     this.statusBarItem.show();
+
+    this.notificationsBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
+    this.notificationsBarItem.command = deps.openNotificationsCommand ?? deps.openTimesheetCommand;
+    this.notificationsBarItem.hide();
+  }
+
+  public setUnreadNotificationsCount(count: number): void {
+    const safeCount = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+    this.unreadNotificationCount = safeCount;
+    if (safeCount > 0) {
+      this.notificationsBarItem.text = `$(bell) TP: ${safeCount}`;
+      this.notificationsBarItem.tooltip = `${safeCount} notificaciones sin leer en Targetprocess. Haz clic para verlas.`;
+      this.notificationsBarItem.show();
+    } else {
+      this.notificationsBarItem.hide();
+    }
+  }
+
+  public getUnreadNotificationsCount(): number {
+    return this.unreadNotificationCount;
   }
 
   public getLatestLoggedDateIso(): string | null {
@@ -148,5 +172,6 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
       this.timer = undefined;
     }
     this.statusBarItem.dispose();
+    this.notificationsBarItem.dispose();
   }
 }

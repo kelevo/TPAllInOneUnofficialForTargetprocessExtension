@@ -28,7 +28,7 @@ import {
 import { filterWorkTree } from '../domain/treeFilter';
 import {
   TpActivityItem,
-  TpActivityKind,
+  TpDetailEntityKind,
   TpFilterCatalogs,
   TpFilterState,
   TpViewDefinition
@@ -96,8 +96,9 @@ export interface SidebarDependencies {
   readonly getLatestLoggedDateIso?: () => string | null;
   readonly onRequestConfigure: () => Promise<void>;
   readonly onOpenSettingsMenu: () => Promise<void>;
-  readonly onSelectActivity: (kind: TpActivityKind, id: number) => Promise<void>;
+  readonly onSelectActivity: (kind: TpDetailEntityKind, id: number) => Promise<void>;
   readonly onSelectTestCase?: (id: number) => Promise<void>;
+  readonly onUnreadCountChanged?: (count: number) => void;
   readonly onOpenFullTimesheet?: (
     weekStartIso: string,
     enabledKinds: readonly TpTimesheetEntityKind[]
@@ -122,7 +123,7 @@ export type SidebarMessage =
   | { readonly type: 'selectView'; readonly payload: { readonly viewId: string } }
   | { readonly type: 'updateFilter'; readonly payload: Partial<TpFilterState> }
   | { readonly type: 'clearFilters' }
-  | { readonly type: 'selectActivity'; readonly payload: { readonly kind: TpActivityKind; readonly id: number } }
+  | { readonly type: 'selectActivity'; readonly payload: { readonly kind: TpDetailEntityKind; readonly id: number } }
   | { readonly type: 'selectTestCase'; readonly payload: { readonly id: number } }
   | { readonly type: 'markNotificationRead'; readonly payload: { readonly id: string } }
   | { readonly type: 'markAllNotificationsRead' }
@@ -140,6 +141,7 @@ export interface SidebarStatePayload {
   readonly treeSearch: string;
   readonly timesheet: WeeklyTimesheetModel | null;
   readonly timesheetKinds: readonly TpTimesheetEntityKind[];
+  readonly timesheetSearchTasks: readonly TpActivityItem[];
   readonly exportMonths: readonly ExportMonthOption[];
   readonly nestedViews: readonly TpViewDefinition[];
   readonly selectedViewId: string;
@@ -174,7 +176,7 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
   private authenticated = false;
   private loading = false;
   private user: TpUser | null = null;
-  private mainTab: SidebarMainTab = 'TREE';
+  private mainTab: SidebarMainTab = 'TIMESHEET';
 
   private rawTreeNodes: TpWorkNode[] = [];
   private treeSearch = '';
@@ -217,9 +219,90 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       nonce
     });
 
+    // Si ya se precargaron notificaciones al iniciar el IDE, aplicar el badge al instante
+    if (this.authenticated) {
+      const preloaded = this.buildStatePayload();
+      this.applyUnreadIndicators(preloaded.unreadNotifications);
+    }
+
     webviewView.webview.onDidReceiveMessage((message: SidebarMessage) => {
       void this.handleMessage(message);
     });
+  }
+
+  /**
+   * Precarga en segundo plano (al iniciar el IDE) las asignaciones y Test Plans QA
+   * para calcular y mostrar el contador de notificaciones sin esperar a que el usuario
+   * abra manualmente el panel del Sidebar.
+   */
+  public async preloadNotificationsInBackground(): Promise<void> {
+    const persistedReads = this.deps.globalState?.get<string[]>(READ_NOTIFICATIONS_STATE_KEY);
+    if (Array.isArray(persistedReads)) {
+      this.readNotificationIds = new Set(persistedReads);
+    }
+
+    const credentials = await this.deps.authService.getCredentials();
+    if (!credentials) {
+      this.applyUnreadIndicators(0);
+      return;
+    }
+
+    this.authenticated = true;
+    try {
+      const user =
+        this.user ?? (await this.ensureUserWithAvatar(credentials.instanceUrl, credentials.apiKey));
+      this.user = user;
+
+      const assignedView = SIDEBAR_NESTED_VIEWS[0];
+      const [assignedRes, qaRes] = await Promise.allSettled([
+        this.deps.client.getViewActivities(
+          credentials.instanceUrl,
+          credentials.apiKey,
+          assignedView,
+          user.id
+        ),
+        typeof this.deps.client.getMyCreatedTestPlans === 'function'
+          ? this.deps.client.getMyCreatedTestPlans(
+              credentials.instanceUrl,
+              credentials.apiKey,
+              user.id
+            )
+          : Promise.resolve([])
+      ]);
+
+      if (assignedRes.status === 'fulfilled') {
+        this.myAssignedActivities = assignedRes.value;
+      }
+      if (qaRes.status === 'fulfilled') {
+        this.qaTestPlans = qaRes.value;
+        this.qaLoaded = true;
+      }
+
+      const payload = this.buildStatePayload();
+      this.applyUnreadIndicators(payload.unreadNotifications);
+      this.dispatchNativeIdeNotifications(payload.notifications);
+      if (this.view) {
+        void this.view.webview.postMessage({
+          type: 'stateUpdate',
+          payload
+        });
+      }
+    } catch (error) {
+      const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
+      this.deps.logger?.error(`Error al precargar notificaciones en segundo plano: ${sanitized}`);
+    }
+  }
+
+  public async openNotificationsTab(): Promise<void> {
+    this.mainTab = 'NOTIFICATIONS';
+    if (!this.viewsLoaded) {
+      await this.loadViewsTab(false);
+    }
+    if (!this.qaLoaded) {
+      await this.loadQaTab();
+    } else {
+      this.pushState();
+    }
   }
 
   public async handleMessage(message: SidebarMessage): Promise<void> {
@@ -238,7 +321,9 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
 
       case 'switchMainTab':
         this.mainTab = message.payload.tab;
-        if (this.mainTab === 'VIEWS' && !this.viewsLoaded) {
+        if (this.mainTab === 'TREE' && this.rawTreeNodes.length === 0) {
+          await this.loadTreeTab();
+        } else if (this.mainTab === 'VIEWS' && !this.viewsLoaded) {
           await this.loadViewsTab(true);
         } else if (this.mainTab === 'TIMESHEET' && !this.timesheetLoaded) {
           await this.loadTimesheetTab();
@@ -455,6 +540,10 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       treeSearch: this.treeSearch,
       timesheet,
       timesheetKinds: this.timesheetKinds,
+      timesheetSearchTasks:
+        this.timesheetAssignedItems.length > 0
+          ? this.timesheetAssignedItems
+          : this.myAssignedActivities.filter((a) => a.kind === 'Task'),
       exportMonths: getAvailableExportMonths(),
       nestedViews: SIDEBAR_NESTED_VIEWS,
       selectedViewId: this.selectedViewId,
@@ -827,19 +916,26 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
     }
   }
 
+  private applyUnreadIndicators(unreadCount: number): void {
+    this.deps.onUnreadCountChanged?.(unreadCount);
+    if (this.view) {
+      this.view.badge =
+        unreadCount > 0
+          ? {
+              value: unreadCount,
+              tooltip: `${unreadCount} notificaciones sin leer en Targetprocess`
+            }
+          : undefined;
+    }
+  }
+
   private pushState(): void {
+    const payload = this.buildStatePayload();
+    this.applyUnreadIndicators(payload.unreadNotifications);
+    this.dispatchNativeIdeNotifications(payload.notifications);
     if (!this.view) {
       return;
     }
-    const payload = this.buildStatePayload();
-    this.view.badge =
-      payload.unreadNotifications > 0
-        ? {
-            value: payload.unreadNotifications,
-            tooltip: `${payload.unreadNotifications} notificaciones sin leer en Targetprocess`
-          }
-        : undefined;
-    this.dispatchNativeIdeNotifications(payload.notifications);
     void this.view.webview.postMessage({
       type: 'stateUpdate',
       payload

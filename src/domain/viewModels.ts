@@ -4,7 +4,11 @@ export type TpViewSource = 'views-api' | 'v1-views' | 'v2-view' | 'fallback-virt
 
 export type TpActivityKind = 'Feature' | 'UserStory' | 'Task' | 'Bug';
 
+export type TpDetailEntityKind = 'Project' | TpActivityKind;
+
 export type TpActivityTypeBadge = 'Feature' | 'US' | 'Task' | 'Bug';
+
+export type TpDetailTypeBadge = 'Project' | TpActivityTypeBadge;
 
 export interface TpTeamRef {
   readonly id: number;
@@ -105,11 +109,39 @@ export interface TpCustomFieldItem {
   readonly editable: boolean;
 }
 
-export interface TpActivityDetail extends TpActivityItem {
+export interface TpEntityChartBarItem {
+  readonly id: number;
+  readonly label: string;
+  readonly hours: number;
+  readonly percent: number;
+  readonly stage: string;
+}
+
+export interface TpEntityRecentTaskItem {
+  readonly id: number;
+  readonly label: string;
+  readonly hours: number;
+  readonly modifyDate?: string;
+  readonly stage: string;
+  readonly percent: number;
+}
+
+export interface TpEntityDetailCharts {
+  readonly topByHours: readonly TpEntityChartBarItem[];
+  readonly recentlyWorked: readonly TpEntityRecentTaskItem[];
+  readonly totalTasksAnalyzed: number;
+  readonly totalHoursAcrossTasks: number;
+}
+
+export interface TpActivityDetail extends Omit<TpActivityItem, 'kind' | 'typeBadge'> {
+  readonly kind: TpDetailEntityKind;
+  readonly typeBadge: TpDetailTypeBadge;
   readonly stateId?: number;
+  readonly processId?: number;
   readonly sanitizedDescriptionHtml: string;
   readonly hasDescription: boolean;
   readonly relatedTasks: readonly TpRelatedTaskItem[];
+  readonly entityCharts?: TpEntityDetailCharts;
   readonly comments: readonly TpCommentItem[];
   readonly attachments?: readonly TpAttachmentRef[];
   readonly customFields?: readonly TpCustomFieldItem[];

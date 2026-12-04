@@ -1,5 +1,5 @@
 import { htmlToMarkdown } from './htmlToMarkdown';
-import { TpActivityDetail, TpActivityKind } from './viewModels';
+import { TpActivityDetail, TpDetailEntityKind } from './viewModels';
 
 export type FindingSeverity = 'alta' | 'media' | 'baja';
 
@@ -30,7 +30,7 @@ export interface TechnicalSignals {
 
 export interface SddAnalysisReport {
   readonly entityId: number;
-  readonly entityKind: TpActivityKind;
+  readonly entityKind: TpDetailEntityKind;
   readonly title: string;
   readonly projectName: string;
   readonly implicitRules: readonly ImplicitRuleFinding[];

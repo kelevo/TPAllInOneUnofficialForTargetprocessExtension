@@ -377,24 +377,160 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       border-radius: 999px;
       padding: 3px 26px 3px 10px;
       font-family: inherit;
+    .state-select,
+    .sort-select {
+      height: 30px;
+      padding: 0 12px;
+      box-sizing: border-box;
+      line-height: 28px;
       font-size: 11.5px;
       cursor: pointer;
     }
 
     .state-save-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      box-sizing: border-box;
       background: var(--tp-accent);
       color: var(--tp-accent-fg);
       border: none;
       border-radius: 999px;
-      padding: 3px 10px;
-      font-size: 11px;
+      padding: 0 14px;
+      font-size: 11.5px;
       font-weight: 600;
+      line-height: 1;
       cursor: pointer;
     }
 
     .state-save-btn:disabled {
       opacity: 0.55;
       cursor: wait;
+    }
+
+    .progress-control-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-time-card {
+      margin-top: 8px;
+      background: var(--tp-surface);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-time-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quick-time-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--tp-muted);
+    }
+
+    .quick-time-input {
+      height: 30px;
+      box-sizing: border-box;
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+      border-radius: 8px;
+      padding: 0 9px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .quick-time-input:focus {
+      border-color: var(--tp-accent);
+    }
+
+    .entity-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .entity-chart-card {
+      background: var(--tp-surface);
+      border: 1px solid var(--tp-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entity-chart-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--tp-fg);
+    }
+
+    .entity-hbar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .entity-hbar-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .entity-hbar-label {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--tp-fg);
+    }
+
+    .entity-hbar-val {
+      color: var(--tp-muted);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .entity-chart-svg {
+      width: 100%;
+      height: 10px;
+      display: block;
+    }
+
+    .entity-bar-track {
+      fill: color-mix(in srgb, var(--tp-fg) 14%, transparent);
+    }
+
+    .entity-bar-hours {
+      fill: var(--vscode-charts-blue, var(--tp-accent));
+    }
+
+    .entity-bar-recent {
+      fill: var(--vscode-charts-green, var(--tp-accent));
+    }
+
+    .ai-btn-icon {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
 
     .cf-details {
@@ -463,13 +599,20 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     }
 
     .cf-gen-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      box-sizing: border-box;
       background: color-mix(in srgb, var(--tp-accent) 18%, var(--tp-bg));
       color: var(--tp-accent);
       border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
       border-radius: 999px;
-      padding: 2px 9px;
-      font-size: 10.5px;
+      padding: 0 12px;
+      font-size: 11.5px;
       font-weight: 600;
+      line-height: 1;
       cursor: pointer;
     }
 
@@ -510,14 +653,18 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     .add-comment-toggle-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      box-sizing: border-box;
       background: var(--tp-accent);
       color: var(--tp-accent-fg);
       border: none;
       border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 11px;
+      padding: 0 13px;
+      font-size: 11.5px;
       font-weight: 600;
+      line-height: 1;
       cursor: pointer;
     }
 
@@ -611,12 +758,19 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     }
 
     .secondary-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      box-sizing: border-box;
       background: transparent;
       color: var(--tp-fg);
       border: 1px solid color-mix(in srgb, var(--tp-accent) 50%, var(--tp-border));
       border-radius: 999px;
-      padding: 4px 12px;
+      padding: 0 13px;
       font-size: 11.5px;
+      line-height: 1;
       cursor: pointer;
     }
 
@@ -693,9 +847,13 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       });
     }
 
-    const CLOSE_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18.3 5.70997C17.91 5.31997 17.28 5.31997 16.89 5.70997L12 10.59L7.10997 5.69997C6.71997 5.30997 6.08997 5.30997 5.69997 5.69997C5.30997 6.08997 5.30997 6.71997 5.69997 7.10997L10.59 12L5.69997 16.89C5.30997 17.28 5.30997 17.91 5.69997 18.3C6.08997 18.69 6.71997 18.69 7.10997 18.3L12 13.41L16.89 18.3C17.28 18.69 17.91 18.69 18.3 18.3C18.69 17.91 18.69 17.28 18.3 16.89L13.41 12L18.3 7.10997C18.68 6.72997 18.68 6.08997 18.3 5.70997V5.70997Z" fill="currentColor"/></svg>';
+    const CLOSE_ICON_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M18.3 5.70997C17.91 5.31997 17.28 5.31997 16.89 5.70997L12 10.59L7.10997 5.69997C6.71997 5.30997 6.08997 5.30997 5.69997 5.69997C5.30997 6.08997 5.30997 6.71997 5.69997 7.10997L10.59 12L5.69997 16.89C5.30997 17.28 5.30997 17.91 5.69997 18.3C6.08997 18.69 6.71997 18.69 7.10997 18.3L12 13.41L16.89 18.3C17.28 18.69 17.91 18.69 18.3 18.3C18.69 17.91 18.69 17.28 18.3 16.89L13.41 12L18.3 7.10997C18.68 6.72997 18.68 6.08997 18.3 5.70997V5.70997Z"/></svg>';
     const OPEN_IN_NEW_SVG = '<svg class="external-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>';
     const COPY_MD_SVG = '<svg class="copy-md-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+    const AI_SPARK_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>';
+    const AI_BTN_CONTENT = AI_SPARK_SVG + '<span>Generar con IA</span>';
+    const ADD_TIME_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM17 13h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>';
+    let quickTimeOpen = false;
 
     function escapeHtml(text) {
       return String(text ?? '')
@@ -728,6 +886,47 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
 
     function displayStage(stage) {
       return stage === 'To Do (Abierto)' ? 'Abierto' : stage;
+    }
+
+    function renderEntityChartsSection(charts) {
+      if (!charts) {
+        return '';
+      }
+      const topHours = Array.isArray(charts.topByHours) ? charts.topByHours : [];
+      const recent = Array.isArray(charts.recentlyWorked) ? charts.recentlyWorked : [];
+
+      const renderBars = (items, barClass, valFn) => {
+        if (items.length === 0) {
+          return '<div class="muted">Sin datos suficientes todavía.</div>';
+        }
+        return items.map((it) => {
+          const w = Math.max(8, Math.min(200, Math.round(((it.percent || 0) / 100) * 200)));
+          return '<div class="entity-hbar-item">' +
+            '<div class="entity-hbar-meta">' +
+              '<span class="entity-hbar-label" title="' + escapeHtml(it.label) + '">' + escapeHtml(it.label) + '</span>' +
+              '<span class="entity-hbar-val">' + escapeHtml(valFn(it)) + '</span>' +
+            '</div>' +
+            '<svg class="entity-chart-svg" viewBox="0 0 200 10" aria-hidden="true">' +
+              '<rect class="entity-bar-track" x="0" y="1" width="200" height="8" rx="4" />' +
+              '<rect class="' + barClass + '" x="0" y="1" width="' + w + '" height="8" rx="4" />' +
+            '</svg>' +
+          '</div>';
+        }).join('');
+      };
+
+      return '<section class="section-block">' +
+        '<h3 class="section-heading">Resumen visual de tareas (' + (charts.totalTasksAnalyzed || 0) + ' tareas · ' + (charts.totalHoursAcrossTasks || 0) + 'h)</h3>' +
+        '<div class="entity-charts-grid">' +
+          '<div class="entity-chart-card">' +
+            '<div class="entity-chart-title">Top 3 tareas con más horas</div>' +
+            renderBars(topHours, 'entity-bar-hours', (it) => it.hours + 'h') +
+          '</div>' +
+          '<div class="entity-chart-card">' +
+            '<div class="entity-chart-title">3 tareas trabajadas recientemente</div>' +
+            renderBars(recent, 'entity-bar-recent', (it) => (it.modifyDate ? formatDate(it.modifyDate) : '') + (it.hours > 0 ? ' · ' + it.hours + 'h' : '')) +
+          '</div>' +
+        '</div>' +
+      '</section>';
     }
 
     function renderFeatureTasksSection(tasks) {
@@ -773,7 +972,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             '<div class="cf-edit-cell">' +
               '<textarea class="cf-textarea" data-cf-name="' + escapeHtml(cf.name) + '" placeholder="Escribe ' + escapeHtml(cf.name) + '...">' + escapeHtml(cf.value || '') + '</textarea>' +
               '<div class="cf-edit-toolbar">' +
-                '<button class="cf-gen-btn" type="button" data-cf-gen="' + escapeHtml(cf.name) + '" title="Generar borrador automático con IA para ' + escapeHtml(cf.name) + '">✨ Generate</button>' +
+                '<button class="cf-gen-btn" type="button" data-cf-gen="' + escapeHtml(cf.name) + '" title="Generar borrador automático con IA para ' + escapeHtml(cf.name) + '">' + AI_BTN_CONTENT + '</button>' +
               '</div>' +
             '</div>';
         }
@@ -825,7 +1024,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             '<button class="fmt-btn" type="button" data-fmt="italic" title="Cursiva">I</button>' +
             '<button class="fmt-btn" type="button" data-fmt="code" title="Código">&lt;/&gt;</button>' +
             '<button class="fmt-btn" type="button" data-fmt="list" title="Lista">• Lista</button>' +
-            '<button id="generateCommentBtn" class="generate-ai-btn" type="button" title="Generar borrador ejecutivo no técnico basado en título, comentarios previos y cambios de Git">✨ Generate</button>' +
+            '<button id="generateCommentBtn" class="cf-gen-btn" type="button" title="Generar borrador ejecutivo no técnico basado en título, comentarios previos y cambios de Git">' + AI_BTN_CONTENT + '</button>' +
           '</div>' +
           '<textarea id="commentInput" class="composer-textarea" placeholder="Escribe un comentario..."></textarea>' +
           '<div id="commentFormError" class="error-box hidden"></div>' +
@@ -873,6 +1072,62 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           '<div class="error-box">' + escapeHtml(state.errorMessage) + '</div>';
         document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
       document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+
+      const toggleQtBtn = document.getElementById('toggleQuickTimeBtn');
+      const qtForm = document.getElementById('quickTimeForm');
+      const qtSpent = document.getElementById('qtSpentInput');
+      const qtRemain = document.getElementById('qtRemainInput');
+      const qtDate = document.getElementById('qtDateInput');
+      const qtDesc = document.getElementById('qtDescInput');
+      const qtErr = document.getElementById('qtErrorBox');
+      let qtRemainManual = false;
+      const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+
+      toggleQtBtn?.addEventListener('click', () => {
+        quickTimeOpen = !quickTimeOpen;
+        qtForm?.classList.toggle('hidden', !quickTimeOpen);
+        if (quickTimeOpen) qtSpent?.focus();
+      });
+      document.getElementById('qtCancelBtn')?.addEventListener('click', () => {
+        quickTimeOpen = false;
+        qtForm?.classList.add('hidden');
+      });
+      qtSpent?.addEventListener('input', () => {
+        if (qtInitialRemain === null || qtRemainManual || !qtRemain) return;
+        const sp = Number(qtSpent.value);
+        if (!Number.isFinite(sp) || sp <= 0) {
+          qtRemain.value = String(qtInitialRemain);
+          return;
+        }
+        qtRemain.value = String(Math.max(0, Math.round((qtInitialRemain - sp) * 100) / 100));
+      });
+      qtRemain?.addEventListener('input', () => {
+        qtRemainManual = true;
+      });
+      qtForm?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const spentHours = Number(qtSpent ? qtSpent.value : 0);
+        if (!Number.isFinite(spentHours) || spentHours <= 0) {
+          if (qtErr) {
+            qtErr.textContent = 'Ingresa horas invertidas mayores a 0.';
+            qtErr.classList.remove('hidden');
+          }
+          return;
+        }
+        qtErr?.classList.add('hidden');
+        const submitBtn = document.getElementById('qtSubmitBtn');
+        if (submitBtn) submitBtn.disabled = true;
+        vscode.postMessage({
+          type: 'submitDetailTimeEntry',
+          payload: {
+            entityId: d.id,
+            spentHours,
+            remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
+            dateIso: qtDate ? qtDate.value : todayIsoLocal,
+            description: qtDesc ? qtDesc.value : ''
+          }
+        });
+      });
         return;
       }
 
@@ -884,7 +1139,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
 
       const stageDisplay = displayStage(d.canonicalStage);
       const statesList = Array.isArray(d.availableStates) ? d.availableStates : [];
-      const stageCellHtml = statesList.length > 0
+      const stageCellHtml = statesList.length > 0 && d.kind !== 'Project'
         ? '<span class="state-control-row">' +
             '<select id="entityStateSelect" class="state-select" aria-label="Cambiar estado">' +
               statesList.map((st) => {
@@ -896,12 +1151,51 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             '<button id="saveStateBtn" class="state-save-btn" type="button">Cambiar</button>' +
             '<span id="stateStatusMsg" class="cf-status-msg"></span>' +
           '</span>'
-        : '<span class="meta-value">' + escapeHtml(stageDisplay) + '</span>';
+        : '<span class="meta-value">' + escapeHtml(d.rawStage || stageDisplay) + '</span>';
       const parentStr = d.parent ? d.parent.kind + ' #' + d.parent.id + ' ' + d.parent.name : '—';
       const assigneesStr = (d.assignees || []).map((a) => a.fullName).join(', ') || 'Sin asignar';
+      const todayIsoLocal = (() => {
+        const now = new Date();
+        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      })();
+      const initialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : '';
+      const progressCellHtml = d.kind === 'Task'
+        ? '<span class="progress-control-row">' +
+            '<span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>' +
+            '<button id="toggleQuickTimeBtn" class="state-save-btn" type="button">' + ADD_TIME_ICON_SVG + '<span>Agregar horas</span></button>' +
+          '</span>'
+        : '<span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>';
+
+      const quickTimeFormHtml = d.kind === 'Task'
+        ? '<form id="quickTimeForm" class="quick-time-card' + (quickTimeOpen ? '' : ' hidden') + '" data-entity-id="' + d.id + '">' +
+            '<div class="quick-time-grid">' +
+              '<label class="quick-time-field"><span>Spent (horas) *</span><input id="qtSpentInput" class="quick-time-input" type="number" step="0.25" min="0.25" max="24" required /></label>' +
+              '<label class="quick-time-field"><span>Remain (horas)</span><input id="qtRemainInput" class="quick-time-input" type="number" step="0.25" min="0" max="1000" value="' + escapeHtml(String(initialRemain)) + '" /></label>' +
+              '<label class="quick-time-field"><span>Fecha</span><input id="qtDateInput" class="quick-time-input" type="date" value="' + escapeHtml(todayIsoLocal) + '" required /></label>' +
+            '</div>' +
+            '<input id="qtDescInput" class="quick-time-input" type="text" placeholder="Descripción opcional del trabajo realizado..." />' +
+            '<div id="qtErrorBox" class="error-box hidden"></div>' +
+            '<div class="cf-actions">' +
+              '<span id="qtStatusMsg" class="cf-status-msg"></span>' +
+              '<button id="qtCancelBtn" class="secondary-pill-btn" type="button">Cancelar</button>' +
+              '<button id="qtSubmitBtn" class="state-save-btn" type="submit">Guardar horas</button>' +
+            '</div>' +
+          '</form>'
+        : '';
+
+      const plannedDatesHtml = (d.plannedStartDate || d.plannedEndDate)
+        ? '<span class="meta-label">Planeado:</span><span class="meta-value">' +
+            escapeHtml(formatDate(d.plannedStartDate) + ' → ' + formatDate(d.plannedEndDate)) +
+          '</span>'
+        : '';
+
       const customFieldsHtml = renderCustomFieldsSection(d.customFields, d.id);
+      const showRelatedAndCharts = d.kind === 'Project' || d.kind === 'Feature' || d.kind === 'UserStory';
+      const chartsHtml = showRelatedAndCharts ? renderEntityChartsSection(d.entityCharts) : '';
+      const relatedTasksHtml = showRelatedAndCharts ? renderFeatureTasksSection(d.relatedTasks) : '';
       const extraSection = customFieldsHtml +
-        (d.kind === 'Feature' ? renderFeatureTasksSection(d.relatedTasks) : '') +
+        chartsHtml +
+        relatedTasksHtml +
         renderCommentsSection(d.comments, d.id, d.title, d.kind);
 
       root.innerHTML =
@@ -918,10 +1212,12 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           '<span class="meta-label">Equipo / Área:</span><span class="meta-value">' + escapeHtml(d.team ? d.team.name : '—') + '</span>' +
           '<span class="meta-label">Entidad padre:</span><span class="meta-value">' + escapeHtml(parentStr) + '</span>' +
           '<span class="meta-label">Asignados:</span><span class="meta-value">' + escapeHtml(assigneesStr) + '</span>' +
-          '<span class="meta-label">Progreso / Horas:</span><span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>' +
+          '<span class="meta-label">Progreso / Horas:</span>' + progressCellHtml +
           '<span class="meta-label">Creado:</span><span class="meta-value">' + escapeHtml(formatDate(d.createDate)) + '</span>' +
           '<span class="meta-label">Modificado:</span><span class="meta-value">' + escapeHtml(formatDate(d.modifyDate)) + '</span>' +
+          plannedDatesHtml +
         '</section>' +
+        quickTimeFormHtml +
         '<div class="external-row">' +
           '<a class="external-link" href="' + escapeHtml(d.entityUrl) + '" target="_blank" rel="noopener noreferrer"><span>Abrir en Targetprocess</span>' + OPEN_IN_NEW_SVG + '</a>' +
           '<button id="copyMarkdownBtn" class="copy-md-btn" type="button" title="Copiar detalle en formato Markdown">' + COPY_MD_SVG + '<span>Copiar Markdown</span></button>' +
@@ -933,6 +1229,62 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
 
       document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
       document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+
+      const toggleQtBtn = document.getElementById('toggleQuickTimeBtn');
+      const qtForm = document.getElementById('quickTimeForm');
+      const qtSpent = document.getElementById('qtSpentInput');
+      const qtRemain = document.getElementById('qtRemainInput');
+      const qtDate = document.getElementById('qtDateInput');
+      const qtDesc = document.getElementById('qtDescInput');
+      const qtErr = document.getElementById('qtErrorBox');
+      let qtRemainManual = false;
+      const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+
+      toggleQtBtn?.addEventListener('click', () => {
+        quickTimeOpen = !quickTimeOpen;
+        qtForm?.classList.toggle('hidden', !quickTimeOpen);
+        if (quickTimeOpen) qtSpent?.focus();
+      });
+      document.getElementById('qtCancelBtn')?.addEventListener('click', () => {
+        quickTimeOpen = false;
+        qtForm?.classList.add('hidden');
+      });
+      qtSpent?.addEventListener('input', () => {
+        if (qtInitialRemain === null || qtRemainManual || !qtRemain) return;
+        const sp = Number(qtSpent.value);
+        if (!Number.isFinite(sp) || sp <= 0) {
+          qtRemain.value = String(qtInitialRemain);
+          return;
+        }
+        qtRemain.value = String(Math.max(0, Math.round((qtInitialRemain - sp) * 100) / 100));
+      });
+      qtRemain?.addEventListener('input', () => {
+        qtRemainManual = true;
+      });
+      qtForm?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const spentHours = Number(qtSpent ? qtSpent.value : 0);
+        if (!Number.isFinite(spentHours) || spentHours <= 0) {
+          if (qtErr) {
+            qtErr.textContent = 'Ingresa horas invertidas mayores a 0.';
+            qtErr.classList.remove('hidden');
+          }
+          return;
+        }
+        qtErr?.classList.add('hidden');
+        const submitBtn = document.getElementById('qtSubmitBtn');
+        if (submitBtn) submitBtn.disabled = true;
+        vscode.postMessage({
+          type: 'submitDetailTimeEntry',
+          payload: {
+            entityId: d.id,
+            spentHours,
+            remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
+            dateIso: qtDate ? qtDate.value : todayIsoLocal,
+            description: qtDesc ? qtDesc.value : ''
+          }
+        });
+      });
       root.querySelectorAll('.related-task-card').forEach((btn) => {
         btn.addEventListener('click', () => {
           const taskId = Number(btn.getAttribute('data-task-id'));
@@ -1089,7 +1441,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         const commentInput = document.getElementById('commentInput');
         if (genBtn) {
           genBtn.disabled = false;
-          genBtn.textContent = '✨ Generate';
+          genBtn.innerHTML = AI_BTN_CONTENT;
         }
         if (msg.payload && msg.payload.ok && commentInput && typeof msg.payload.text === 'string') {
           commentInput.value = msg.payload.text;
@@ -1100,7 +1452,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         root.querySelectorAll('.cf-gen-btn').forEach((btn) => {
           if (btn.getAttribute('data-cf-gen') === fieldName) {
             btn.disabled = false;
-            btn.textContent = '✨ Generate';
+            btn.innerHTML = AI_BTN_CONTENT;
           }
         });
         if (msg.payload && msg.payload.ok && typeof msg.payload.text === 'string') {
@@ -1110,6 +1462,16 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
               ta.focus();
             }
           });
+        }
+      } else if (msg && msg.type === 'detailTimeResult') {
+        const submitBtn = document.getElementById('qtSubmitBtn');
+        const qtErr = document.getElementById('qtErrorBox');
+        if (submitBtn) submitBtn.disabled = false;
+        if (msg.payload && msg.payload.ok) {
+          quickTimeOpen = false;
+        } else if (qtErr) {
+          qtErr.textContent = (msg.payload && msg.payload.errorMessage) || 'No se pudieron registrar las horas.';
+          qtErr.classList.remove('hidden');
         }
       } else if (msg && msg.type === 'customFieldsResult') {
         const btn = document.getElementById('saveCustomFieldsBtn');

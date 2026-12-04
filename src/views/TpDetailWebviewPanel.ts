@@ -17,7 +17,7 @@ import {
   CustomFieldUpdateEntry
 } from '../domain/uiWriteValidators';
 import { formatEntityDetailAsMarkdown } from '../domain/htmlToMarkdown';
-import { TpActivityDetail, TpActivityKind } from '../domain/viewModels';
+import { TpActivityDetail, TpDetailEntityKind } from '../domain/viewModels';
 import { buildDetailWebviewHtml } from './detailHtmlBuilder';
 
 export interface DetailPanelDependencies {
@@ -57,7 +57,7 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
     return this.state;
   }
 
-  public async showActivity(kind: TpActivityKind, id: number): Promise<void> {
+  public async showActivity(kind: TpDetailEntityKind, id: number): Promise<void> {
     const credentials = await this.deps.authService.getCredentials();
     if (!credentials) {
       this.state = {
@@ -211,6 +211,10 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
             text?: string;
             notifyCreator?: boolean;
             notifyAssigned?: boolean;
+            spentHours?: number;
+            remainHours?: number | string;
+            dateIso?: string;
+            description?: string;
           };
         }) => {
           if (msg?.type === 'close') {
@@ -243,20 +247,41 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
             typeof msg.payload?.entityId === 'number' &&
             Array.isArray(msg.payload?.fields)
           ) {
-            void this.handleUpdateCustomFields({
-              entityId: msg.payload.entityId,
-              entityType: msg.payload.entityType ?? this.state.detail?.kind ?? 'Task',
-              fields: msg.payload.fields
-            });
+            const targetKind = msg.payload.entityType ?? this.state.detail?.kind;
+            if (targetKind && targetKind !== 'Project') {
+              void this.handleUpdateCustomFields({
+                entityId: msg.payload.entityId,
+                entityType: targetKind as AllowedWriteEntityType,
+                fields: msg.payload.fields
+              });
+            }
           } else if (
             msg?.type === 'updateEntityState' &&
             typeof msg.payload?.entityId === 'number' &&
             typeof msg.payload?.stateId === 'number'
           ) {
-            void this.handleUpdateEntityState({
+            const targetKind = msg.payload.entityType ?? this.state.detail?.kind;
+            if (targetKind && targetKind !== 'Project') {
+              void this.handleUpdateEntityState({
+                entityId: msg.payload.entityId,
+                entityType: targetKind as AllowedWriteEntityType,
+                stateId: msg.payload.stateId
+              });
+            }
+          } else if (
+            msg?.type === 'submitDetailTimeEntry' &&
+            typeof msg.payload?.entityId === 'number'
+          ) {
+            void this.handleSubmitDetailTimeEntry({
               entityId: msg.payload.entityId,
-              entityType: msg.payload.entityType ?? this.state.detail?.kind ?? 'Task',
-              stateId: msg.payload.stateId
+              spentHours: Number(msg.payload.spentHours),
+              remainHours:
+                msg.payload.remainHours !== undefined && msg.payload.remainHours !== ''
+                  ? Number(msg.payload.remainHours)
+                  : undefined,
+              dateIso: String(msg.payload.dateIso ?? ''),
+              description:
+                typeof msg.payload.description === 'string' ? msg.payload.description : undefined
             });
           } else if (msg?.type === 'generateExecutiveComment') {
             void this.handleGenerateExecutiveComment();
@@ -317,6 +342,8 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
           credentials.instanceUrl,
           credentials.apiKey
         );
+        const writeEntityType: AllowedWriteEntityType | undefined =
+          this.state.detail.kind !== 'Project' ? this.state.detail.kind : undefined;
         await this.deps.uiWriteClient.createComment(
           credentials.instanceUrl,
           credentials.apiKey,
@@ -324,7 +351,7 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
           {
             ...payload,
             entityId: validEntityId,
-            entityType: this.state.detail.kind
+            entityType: writeEntityType
           }
         );
         void this.panel?.webview.postMessage({
@@ -347,6 +374,75 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
 
   private isUpdatingCustomFields = false;
   private isUpdatingState = false;
+  private isSubmittingDetailTime = false;
+
+  private async handleSubmitDetailTimeEntry(payload: {
+    readonly entityId: number;
+    readonly spentHours: number;
+    readonly remainHours?: number;
+    readonly dateIso: string;
+    readonly description?: string;
+  }): Promise<void> {
+    if (this.isSubmittingDetailTime) {
+      return;
+    }
+    this.isSubmittingDetailTime = true;
+    try {
+      if (!this.deps.uiWriteClient) {
+        void this.panel?.webview.postMessage({
+          type: 'detailTimeResult',
+          payload: { ok: false, errorMessage: 'Registro manual de horas no habilitado.' }
+        });
+        return;
+      }
+      const credentials = await this.deps.authService.getCredentials();
+      if (!credentials) {
+        void this.panel?.webview.postMessage({
+          type: 'detailTimeResult',
+          payload: { ok: false, errorMessage: 'No hay credenciales configuradas.' }
+        });
+        return;
+      }
+      try {
+        const validId = assertSingleEntityTarget(payload.entityId, 'Task');
+        if (!this.state.detail || this.state.detail.id !== validId || this.state.detail.kind !== 'Task') {
+          throw new Error(`La tarea destino #${validId} no coincide con el detalle abierto.`);
+        }
+        const user = await this.deps.client.validateConnection(
+          credentials.instanceUrl,
+          credentials.apiKey
+        );
+        await this.deps.uiWriteClient.createTimeEntry(
+          credentials.instanceUrl,
+          credentials.apiKey,
+          user.id,
+          {
+            entityId: validId,
+            entityType: 'Task',
+            dateIso: payload.dateIso,
+            spentHours: payload.spentHours,
+            remainHours: payload.remainHours,
+            description: payload.description
+          }
+        );
+        void this.panel?.webview.postMessage({
+          type: 'detailTimeResult',
+          payload: { ok: true }
+        });
+        await this.showActivity('Task', validId);
+        await this.deps.onEntityMutated?.();
+      } catch (error) {
+        const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
+        this.deps.logger?.error(`Error al registrar horas en Task #${payload.entityId}: ${sanitized}`);
+        void this.panel?.webview.postMessage({
+          type: 'detailTimeResult',
+          payload: { ok: false, errorMessage: sanitized }
+        });
+      }
+    } finally {
+      this.isSubmittingDetailTime = false;
+    }
+  }
 
   private async handleUpdateCustomFields(payload: {
     readonly entityId: number;
@@ -377,6 +473,9 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
         const validId = assertSingleEntityTarget(payload.entityId, payload.entityType);
         if (!this.state.detail || this.state.detail.id !== validId) {
           throw new Error(`La entidad destino #${validId} no coincide con el detalle abierto.`);
+        }
+        if (this.state.detail.kind === 'Project') {
+          throw new Error('La edición de campos personalizados no aplica a Project.');
         }
         await this.deps.uiWriteClient.updateCustomFields(
           credentials.instanceUrl,
@@ -430,6 +529,9 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
         const validId = assertSingleEntityTarget(payload.entityId, payload.entityType);
         if (!this.state.detail || this.state.detail.id !== validId) {
           throw new Error(`La entidad destino #${validId} no coincide con el detalle abierto.`);
+        }
+        if (this.state.detail.kind === 'Project') {
+          throw new Error('El cambio de estado no aplica a Project.');
         }
         await this.deps.uiWriteClient.updateEntityState(
           credentials.instanceUrl,

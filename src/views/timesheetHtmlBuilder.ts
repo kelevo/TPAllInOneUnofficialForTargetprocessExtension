@@ -118,6 +118,48 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       flex-wrap: wrap;
     }
 
+    .ts-search-bar {
+      display: flex;
+      align-items: center;
+      padding: 8px 18px;
+      background: var(--tp-surface);
+      border-bottom: 1px solid var(--tp-border);
+    }
+
+    .ts-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .ts-search-icon {
+      position: absolute;
+      left: 11px;
+      width: 15px;
+      height: 15px;
+      color: var(--tp-muted);
+      pointer-events: none;
+    }
+
+    .ts-search-input {
+      width: 100%;
+      height: 30px;
+      padding: 0 12px 0 32px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .ts-search-input:focus {
+      border-color: var(--tp-accent);
+    }
+
     .pill-btn {
       display: inline-flex;
       align-items: center;
@@ -642,6 +684,15 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
     </div>
   </header>
 
+  <div class="ts-search-bar">
+    <div class="ts-search-wrap">
+      <svg class="ts-search-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+      </svg>
+      <input id="tsSearchInput" class="ts-search-input" type="search" placeholder="Buscar por #ID, actividad, proyecto, padre o estado..." aria-label="Buscar en hoja de tiempos" />
+    </div>
+  </div>
+
   <div id="errorBanner" class="error-banner hidden"></div>
   <main id="contentRoot" class="calendar-main">
     <div class="empty-state">Cargando hoja de tiempos semanal...</div>
@@ -655,8 +706,8 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
           <div id="addTimeMeta" class="modal-subtitle">—</div>
         </div>
         <button id="addTimeCloseBtn" class="modal-close-btn" type="button" aria-label="Cerrar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M18.3 5.70997C17.91 5.31997 17.28 5.31997 16.89 5.70997L12 10.59L7.10997 5.69997C6.71997 5.30997 6.08997 5.30997 5.69997 5.69997C5.30997 6.08997 5.30997 6.71997 5.69997 7.10997L10.59 12L5.69997 16.89C5.30997 17.28 5.30997 17.91 5.69997 18.3C6.08997 18.69 6.71997 18.69 7.10997 18.3L12 13.41L16.89 18.3C17.28 18.69 17.91 18.69 18.3 18.3C18.69 17.91 18.69 17.28 18.3 16.89L13.41 12L18.3 7.10997C18.68 6.72997 18.68 6.08997 18.3 5.70997V5.70997Z" fill="currentColor"/>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M18.3 5.70997C17.91 5.31997 17.28 5.31997 16.89 5.70997L12 10.59L7.10997 5.69997C6.71997 5.30997 6.08997 5.30997 5.69997 5.69997C5.30997 6.08997 5.30997 6.71997 5.69997 7.10997L10.59 12L5.69997 16.89C5.30997 17.28 5.30997 17.91 5.69997 18.3C6.08997 18.69 6.71997 18.69 7.10997 18.3L12 13.41L16.89 18.3C17.28 18.69 17.91 18.69 18.3 18.3C18.69 17.91 18.69 17.28 18.3 16.89L13.41 12L18.3 7.10997C18.68 6.72997 18.68 6.08997 18.3 5.70997V5.70997Z"/>
           </svg>
         </button>
       </div>
@@ -690,10 +741,12 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
     let initialRemainValue = null;
     let remainEditedManually = false;
     let selectedStageFilter = 'ALL';
+    let searchQueryText = '';
 
     const els = {
       kindFilters: document.getElementById('kindFilters'),
       stageFilterSelect: document.getElementById('tsStageFilterSelect'),
+      searchInput: document.getElementById('tsSearchInput'),
       weekRangeLabel: document.getElementById('weekRangeLabel'),
       prevWeekBtn: document.getElementById('prevWeekBtn'),
       nextWeekBtn: document.getElementById('nextWeekBtn'),
@@ -756,6 +809,11 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
 
     els.stageFilterSelect?.addEventListener('change', () => {
       selectedStageFilter = els.stageFilterSelect.value || 'ALL';
+      if (lastState) render(lastState);
+    });
+
+    els.searchInput?.addEventListener('input', () => {
+      searchQueryText = els.searchInput.value || '';
       if (lastState) render(lastState);
     });
 
@@ -827,7 +885,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
 
       els.weekRangeLabel.textContent = m.weekRangeLongLabel || m.weekRangeLabel;
 
-      const visibleRows = selectedStageFilter === 'ALL'
+      const stageFilteredRows = selectedStageFilter === 'ALL'
         ? m.rows
         : m.rows.filter((r) => {
             const st = String(r.state || '').trim().toLowerCase();
@@ -835,6 +893,22 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
             // Si está Terminado pero tiene horas registradas en la semana seleccionada, NO se oculta
             if ((st === 'terminado' || st === 'done') && (r.rowTotalHours || 0) > 0) return true;
             return false;
+          });
+
+      const q = searchQueryText.trim().toLowerCase();
+      const visibleRows = !q
+        ? stageFilteredRows
+        : stageFilteredRows.filter((r) => {
+            const haystack = [
+              '#' + r.entityId,
+              String(r.entityId),
+              r.title || '',
+              r.projectName || '',
+              r.parentLabel || '',
+              r.state || '',
+              r.typeBadge || ''
+            ].join(' ').toLowerCase();
+            return haystack.includes(q);
           });
 
       const projectNames = collectProjectNames(visibleRows);

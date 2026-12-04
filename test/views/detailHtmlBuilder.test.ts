@@ -33,10 +33,17 @@ describe('buildDetailWebviewHtml', () => {
     expect(html).toContain('generateCustomFieldText');
     expect(html).toContain('entityStateSelect');
     expect(html).toContain('generateCommentBtn');
-    expect(html).toContain('✨ Generate');
+    expect(html).toContain('Generar con IA');
+    expect(html).not.toContain('✨ Generate');
+    expect(html).toContain('toggleQuickTimeBtn');
+    expect(html).toContain('Agregar horas');
+    expect(html).toContain('Top 3 tareas con más horas');
+    expect(html).toContain('3 tareas trabajadas recientemente');
     expect(html).toContain('openTask');
     expect(html).toContain('--vscode-activityBarBadge-background');
     expect(html).not.toContain('access_token');
+    expect(html).not.toContain('fill="none"');
+    expect(html).not.toContain('stroke="currentColor"');
     expect(html).not.toMatch(/\sstyle\s*=/i);
 
     const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);

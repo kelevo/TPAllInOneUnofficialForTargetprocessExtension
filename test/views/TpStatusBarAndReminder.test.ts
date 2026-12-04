@@ -6,6 +6,7 @@ const { statusBarMock, showInfoMock } = vi.hoisted(() => ({
     tooltip: '',
     command: '',
     show: vi.fn(),
+    hide: vi.fn(),
     dispose: vi.fn()
   },
   showInfoMock: vi.fn(async () => 'Abrir Hoja de tiempos')
@@ -79,6 +80,9 @@ describe('TpStatusBarAndReminder', () => {
 
     await controller.refresh();
     expect(controller.getStatusText()).toBe('$(clock) TP actualizado hasta 26/11/2026');
+
+    controller.setUnreadNotificationsCount(4);
+    expect(controller.getUnreadNotificationsCount()).toBe(4);
 
     // Viernes 2026-11-27 17:01 -> debe disparar notificación y abrir Hoja de tiempos
     const friday1701 = new Date(2026, 10, 27, 17, 1, 0);
