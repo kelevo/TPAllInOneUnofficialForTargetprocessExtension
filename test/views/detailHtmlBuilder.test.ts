@@ -46,6 +46,11 @@ describe('buildDetailWebviewHtml', () => {
     expect(html).not.toContain('stroke="currentColor"');
     expect(html).not.toMatch(/\sstyle\s*=/i);
 
+    const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+    expect(styleMatch).toBeTruthy();
+    const css = styleMatch![1];
+    expect((css.match(/\{/g) || []).length).toBe((css.match(/\}/g) || []).length);
+
     const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
     expect(scriptMatch).toBeTruthy();
     expect(() => new Function(scriptMatch![1])).not.toThrow();

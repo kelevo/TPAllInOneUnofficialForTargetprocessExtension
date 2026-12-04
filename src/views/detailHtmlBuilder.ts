@@ -375,9 +375,15 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       color: var(--tp-fg);
       border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
       border-radius: 999px;
-      padding: 3px 26px 3px 10px;
       font-family: inherit;
-    .state-select,
+      height: 30px;
+      padding: 0 26px 0 12px;
+      box-sizing: border-box;
+      line-height: 28px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
     .sort-select {
       height: 30px;
       padding: 0 12px;
