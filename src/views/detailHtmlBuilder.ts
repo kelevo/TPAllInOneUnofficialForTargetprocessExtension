@@ -370,27 +370,95 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       flex-wrap: wrap;
     }
 
+    .select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .select-chevron {
+      position: absolute;
+      right: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--tp-accent);
+      pointer-events: none;
+    }
+
     .state-select {
+      appearance: none;
+      -webkit-appearance: none;
       background: var(--tp-surface);
       color: var(--tp-fg);
       border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
       border-radius: 999px;
       font-family: inherit;
       height: 30px;
-      padding: 0 26px 0 12px;
+      padding: 0 32px 0 12px;
       box-sizing: border-box;
       line-height: 28px;
       font-size: 11.5px;
       cursor: pointer;
+      outline: none;
     }
 
     .sort-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--tp-surface);
+      color: var(--tp-fg);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+      border-radius: 999px;
+      font-family: inherit;
       height: 30px;
-      padding: 0 12px;
+      padding: 0 32px 0 12px;
       box-sizing: border-box;
       line-height: 28px;
       font-size: 11.5px;
       cursor: pointer;
+      outline: none;
+    }
+
+    .date-mx-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .date-mx-input {
+      width: 100%;
+      padding-right: 32px;
+    }
+
+    .date-mx-btn {
+      position: absolute;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--tp-accent);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .date-mx-btn:hover {
+      background: var(--tp-hover);
+    }
+
+    .date-mx-native {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
     }
 
     .state-save-btn {
@@ -859,7 +927,31 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     const AI_SPARK_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>';
     const AI_BTN_CONTENT = AI_SPARK_SVG + '<span>Generar con IA</span>';
     const ADD_TIME_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM17 13h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>';
+    const SELECT_CHEVRON_SVG = '<svg class="select-chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
+    const CALENDAR_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>';
     let quickTimeOpen = false;
+
+    function isoToMxDate(iso) {
+      const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(String(iso || '').trim());
+      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+    }
+
+    function mxDateToIso(raw) {
+      const clean = String(raw || '').trim();
+      const mx = /^(\\d{1,2})[\\/\\-](\\d{1,2})[\\/\\-](\\d{4})$/.exec(clean);
+      if (mx) {
+        const dd = Number(mx[1]);
+        const mm = Number(mx[2]);
+        const yyyy = Number(mx[3]);
+        const dt = new Date(Date.UTC(yyyy, mm - 1, dd));
+        if (dt.getUTCFullYear() === yyyy && dt.getUTCMonth() === mm - 1 && dt.getUTCDate() === dd) {
+          return String(yyyy) + '-' + String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+        }
+        return null;
+      }
+      const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(clean);
+      return iso ? clean : null;
+    }
 
     function escapeHtml(text) {
       return String(text ?? '')
@@ -1050,10 +1142,13 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         '<div class="comments-toolbar">' +
           '<h3 class="section-heading">Comentarios (' + list.length + ')</h3>' +
           '<div class="comments-controls">' +
-            '<select id="commentSortSelect" class="sort-select" aria-label="Orden de comentarios">' +
-              '<option value="oldest"' + (commentSortOrder === 'oldest' ? ' selected' : '') + '>Oldest first</option>' +
-              '<option value="newest"' + (commentSortOrder === 'newest' ? ' selected' : '') + '>Newest first</option>' +
-            '</select>' +
+            '<span class="select-wrap">' +
+              '<select id="commentSortSelect" class="sort-select" aria-label="Orden de comentarios">' +
+                '<option value="oldest"' + (commentSortOrder === 'oldest' ? ' selected' : '') + '>Oldest first</option>' +
+                '<option value="newest"' + (commentSortOrder === 'newest' ? ' selected' : '') + '>Newest first</option>' +
+              '</select>' +
+              SELECT_CHEVRON_SVG +
+            '</span>' +
             '<button id="toggleAddCommentBtn" class="add-comment-toggle-btn" type="button">+ Add comment</button>' +
           '</div>' +
         '</div>' +
@@ -1084,10 +1179,34 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       const qtSpent = document.getElementById('qtSpentInput');
       const qtRemain = document.getElementById('qtRemainInput');
       const qtDate = document.getElementById('qtDateInput');
+      const qtDateDisplay = document.getElementById('qtDateDisplay');
+      const qtDatePickerBtn = document.getElementById('qtDatePickerBtn');
       const qtDesc = document.getElementById('qtDescInput');
       const qtErr = document.getElementById('qtErrorBox');
       let qtRemainManual = false;
       const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+
+      qtDatePickerBtn?.addEventListener('click', () => {
+        if (!qtDate) return;
+        if (typeof qtDate.showPicker === 'function') {
+          qtDate.showPicker();
+        } else {
+          qtDate.focus();
+          qtDate.click();
+        }
+      });
+      qtDate?.addEventListener('change', () => {
+        if (qtDateDisplay && qtDate.value) {
+          qtDateDisplay.value = isoToMxDate(qtDate.value);
+        }
+      });
+      qtDateDisplay?.addEventListener('blur', () => {
+        const parsedIso = mxDateToIso(qtDateDisplay.value);
+        if (parsedIso && qtDate) {
+          qtDate.value = parsedIso;
+          qtDateDisplay.value = isoToMxDate(parsedIso);
+        }
+      });
 
       toggleQtBtn?.addEventListener('click', () => {
         quickTimeOpen = !quickTimeOpen;
@@ -1120,6 +1239,14 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           }
           return;
         }
+        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : (qtDate ? qtDate.value : todayIsoLocal));
+        if (!resolvedDateIso) {
+          if (qtErr) {
+            qtErr.textContent = 'Ingresa una fecha válida en formato DD/MM/AAAA.';
+            qtErr.classList.remove('hidden');
+          }
+          return;
+        }
         qtErr?.classList.add('hidden');
         const submitBtn = document.getElementById('qtSubmitBtn');
         if (submitBtn) submitBtn.disabled = true;
@@ -1129,7 +1256,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             entityId: d.id,
             spentHours,
             remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
-            dateIso: qtDate ? qtDate.value : todayIsoLocal,
+            dateIso: resolvedDateIso,
             description: qtDesc ? qtDesc.value : ''
           }
         });
@@ -1147,13 +1274,16 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       const statesList = Array.isArray(d.availableStates) ? d.availableStates : [];
       const stageCellHtml = statesList.length > 0 && d.kind !== 'Project'
         ? '<span class="state-control-row">' +
-            '<select id="entityStateSelect" class="state-select" aria-label="Cambiar estado">' +
-              statesList.map((st) => {
-                const isSelected = (d.stateId && st.id === d.stateId) ||
-                  (!d.stateId && st.name.toLowerCase() === String(d.rawStage || '').toLowerCase());
-                return '<option value="' + st.id + '"' + (isSelected ? ' selected' : '') + '>' + escapeHtml(st.name) + '</option>';
-              }).join('') +
-            '</select>' +
+            '<span class="select-wrap">' +
+              '<select id="entityStateSelect" class="state-select" aria-label="Cambiar estado">' +
+                statesList.map((st) => {
+                  const isSelected = (d.stateId && st.id === d.stateId) ||
+                    (!d.stateId && st.name.toLowerCase() === String(d.rawStage || '').toLowerCase());
+                  return '<option value="' + st.id + '"' + (isSelected ? ' selected' : '') + '>' + escapeHtml(st.name) + '</option>';
+                }).join('') +
+              '</select>' +
+              SELECT_CHEVRON_SVG +
+            '</span>' +
             '<button id="saveStateBtn" class="state-save-btn" type="button">Cambiar</button>' +
             '<span id="stateStatusMsg" class="cf-status-msg"></span>' +
           '</span>'
@@ -1177,7 +1307,13 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             '<div class="quick-time-grid">' +
               '<label class="quick-time-field"><span>Spent (horas) *</span><input id="qtSpentInput" class="quick-time-input" type="number" step="0.25" min="0.25" max="24" required /></label>' +
               '<label class="quick-time-field"><span>Remain (horas)</span><input id="qtRemainInput" class="quick-time-input" type="number" step="0.25" min="0" max="1000" value="' + escapeHtml(String(initialRemain)) + '" /></label>' +
-              '<label class="quick-time-field"><span>Fecha</span><input id="qtDateInput" class="quick-time-input" type="date" value="' + escapeHtml(todayIsoLocal) + '" required /></label>' +
+              '<label class="quick-time-field"><span>Fecha (DD/MM/AAAA)</span>' +
+                '<span class="date-mx-wrap">' +
+                  '<input id="qtDateDisplay" class="quick-time-input date-mx-input" type="text" placeholder="DD/MM/AAAA" value="' + escapeHtml(isoToMxDate(todayIsoLocal)) + '" required />' +
+                  '<button id="qtDatePickerBtn" class="date-mx-btn" type="button" title="Seleccionar fecha en calendario" aria-label="Abrir calendario">' + CALENDAR_ICON_SVG + '</button>' +
+                  '<input id="qtDateInput" class="date-mx-native" type="date" value="' + escapeHtml(todayIsoLocal) + '" tabindex="-1" aria-hidden="true" />' +
+                '</span>' +
+              '</label>' +
             '</div>' +
             '<input id="qtDescInput" class="quick-time-input" type="text" placeholder="Descripción opcional del trabajo realizado..." />' +
             '<div id="qtErrorBox" class="error-box hidden"></div>' +
@@ -1241,10 +1377,34 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       const qtSpent = document.getElementById('qtSpentInput');
       const qtRemain = document.getElementById('qtRemainInput');
       const qtDate = document.getElementById('qtDateInput');
+      const qtDateDisplay = document.getElementById('qtDateDisplay');
+      const qtDatePickerBtn = document.getElementById('qtDatePickerBtn');
       const qtDesc = document.getElementById('qtDescInput');
       const qtErr = document.getElementById('qtErrorBox');
       let qtRemainManual = false;
       const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+
+      qtDatePickerBtn?.addEventListener('click', () => {
+        if (!qtDate) return;
+        if (typeof qtDate.showPicker === 'function') {
+          qtDate.showPicker();
+        } else {
+          qtDate.focus();
+          qtDate.click();
+        }
+      });
+      qtDate?.addEventListener('change', () => {
+        if (qtDateDisplay && qtDate.value) {
+          qtDateDisplay.value = isoToMxDate(qtDate.value);
+        }
+      });
+      qtDateDisplay?.addEventListener('blur', () => {
+        const parsedIso = mxDateToIso(qtDateDisplay.value);
+        if (parsedIso && qtDate) {
+          qtDate.value = parsedIso;
+          qtDateDisplay.value = isoToMxDate(parsedIso);
+        }
+      });
 
       toggleQtBtn?.addEventListener('click', () => {
         quickTimeOpen = !quickTimeOpen;
@@ -1277,6 +1437,14 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           }
           return;
         }
+        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : (qtDate ? qtDate.value : todayIsoLocal));
+        if (!resolvedDateIso) {
+          if (qtErr) {
+            qtErr.textContent = 'Ingresa una fecha válida en formato DD/MM/AAAA.';
+            qtErr.classList.remove('hidden');
+          }
+          return;
+        }
         qtErr?.classList.add('hidden');
         const submitBtn = document.getElementById('qtSubmitBtn');
         if (submitBtn) submitBtn.disabled = true;
@@ -1286,7 +1454,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             entityId: d.id,
             spentHours,
             remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
-            dateIso: qtDate ? qtDate.value : todayIsoLocal,
+            dateIso: resolvedDateIso,
             description: qtDesc ? qtDesc.value : ''
           }
         });
