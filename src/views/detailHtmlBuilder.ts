@@ -429,6 +429,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     .date-mx-input {
       width: 100%;
       padding-right: 32px;
+      cursor: pointer;
     }
 
     .date-mx-btn {
@@ -451,14 +452,117 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       background: var(--tp-hover);
     }
 
-    .date-mx-native {
+    .mx-cal-popover {
       position: absolute;
+      top: calc(100% + 6px);
       right: 0;
-      bottom: 0;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
+      z-index: 40;
+      width: 246px;
+      background: var(--tp-surface);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 65%, var(--tp-border));
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mx-cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mx-cal-month {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--tp-fg);
+      text-transform: capitalize;
+    }
+
+    .mx-cal-nav-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--tp-border);
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mx-cal-nav-btn:hover {
+      border-color: var(--tp-accent);
+      background: var(--tp-hover);
+    }
+
+    .mx-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+
+    .mx-cal-dow {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--tp-muted);
+      padding-bottom: 2px;
+    }
+
+    .mx-cal-day {
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--tp-fg);
+      font-size: 11.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .mx-cal-day:hover {
+      background: var(--tp-hover);
+      border-color: color-mix(in srgb, var(--tp-accent) 55%, var(--tp-border));
+    }
+
+    .mx-cal-day.today {
+      border-color: var(--tp-accent);
+      font-weight: 700;
+    }
+
+    .mx-cal-day.selected {
+      background: var(--tp-accent);
+      color: var(--tp-accent-fg);
+      font-weight: 700;
+    }
+
+    .mx-cal-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .mx-cal-today-btn {
+      background: transparent;
+      color: var(--tp-accent);
+      border: none;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .mx-cal-today-btn:hover {
+      background: var(--tp-hover);
     }
 
     .state-save-btn {
@@ -929,6 +1033,9 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     const ADD_TIME_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM17 13h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>';
     const SELECT_CHEVRON_SVG = '<svg class="select-chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
     const CALENDAR_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>';
+    const CHEVRON_LEFT_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
+    const CHEVRON_RIGHT_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+    const MX_MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     let quickTimeOpen = false;
 
     function isoToMxDate(iso) {
@@ -1178,33 +1285,102 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       const qtForm = document.getElementById('quickTimeForm');
       const qtSpent = document.getElementById('qtSpentInput');
       const qtRemain = document.getElementById('qtRemainInput');
-      const qtDate = document.getElementById('qtDateInput');
       const qtDateDisplay = document.getElementById('qtDateDisplay');
       const qtDatePickerBtn = document.getElementById('qtDatePickerBtn');
+      const qtCalendarPopover = document.getElementById('qtCalendarPopover');
       const qtDesc = document.getElementById('qtDescInput');
       const qtErr = document.getElementById('qtErrorBox');
       let qtRemainManual = false;
       const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+      let selectedDateIso = todayIsoLocal;
+      let calViewYear = Number(todayIsoLocal.slice(0, 4));
+      let calViewMonth = Number(todayIsoLocal.slice(5, 7)) - 1; // 0..11
 
-      qtDatePickerBtn?.addEventListener('click', () => {
-        if (!qtDate) return;
-        if (typeof qtDate.showPicker === 'function') {
-          qtDate.showPicker();
+      const renderCalendar = () => {
+        if (!qtCalendarPopover) return;
+        const firstDay = new Date(calViewYear, calViewMonth, 1);
+        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0 .. Domingo = 6
+
+        let cells = '';
+        for (let i = 0; i < startOffset; i += 1) {
+          cells += '<span></span>';
+        }
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const iso = calViewYear + '-' + String(calViewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+          const cls = ['mx-cal-day', iso === todayIsoLocal ? 'today' : '', iso === selectedDateIso ? 'selected' : ''].filter(Boolean).join(' ');
+          cells += '<button class="' + cls + '" type="button" data-cal-iso="' + iso + '">' + day + '</button>';
+        }
+
+        qtCalendarPopover.innerHTML =
+          '<div class="mx-cal-header">' +
+            '<button class="mx-cal-nav-btn" type="button" data-cal-nav="-1" aria-label="Mes anterior">' + CHEVRON_LEFT_SVG + '</button>' +
+            '<span class="mx-cal-month">' + escapeHtml(MX_MONTH_NAMES[calViewMonth] + ' ' + calViewYear) + '</span>' +
+            '<button class="mx-cal-nav-btn" type="button" data-cal-nav="1" aria-label="Mes siguiente">' + CHEVRON_RIGHT_SVG + '</button>' +
+          '</div>' +
+          '<div class="mx-cal-grid">' +
+            '<span class="mx-cal-dow">Lu</span><span class="mx-cal-dow">Ma</span><span class="mx-cal-dow">Mi</span><span class="mx-cal-dow">Ju</span><span class="mx-cal-dow">Vi</span><span class="mx-cal-dow">Sá</span><span class="mx-cal-dow">Do</span>' +
+            cells +
+          '</div>' +
+          '<div class="mx-cal-footer">' +
+            '<button class="mx-cal-today-btn" type="button" data-cal-today="1">Hoy (' + escapeHtml(isoToMxDate(todayIsoLocal)) + ')</button>' +
+          '</div>';
+
+        qtCalendarPopover.querySelectorAll('[data-cal-nav]').forEach((navBtn) => {
+          navBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const delta = Number(navBtn.getAttribute('data-cal-nav'));
+            const next = new Date(calViewYear, calViewMonth + delta, 1);
+            calViewYear = next.getFullYear();
+            calViewMonth = next.getMonth();
+            renderCalendar();
+          });
+        });
+
+        qtCalendarPopover.querySelectorAll('[data-cal-iso]').forEach((dayBtn) => {
+          dayBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const iso = dayBtn.getAttribute('data-cal-iso');
+            if (!iso) return;
+            selectedDateIso = iso;
+            if (qtDateDisplay) qtDateDisplay.value = isoToMxDate(iso);
+            qtCalendarPopover.classList.add('hidden');
+          });
+        });
+
+        qtCalendarPopover.querySelector('[data-cal-today]')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectedDateIso = todayIsoLocal;
+          calViewYear = Number(todayIsoLocal.slice(0, 4));
+          calViewMonth = Number(todayIsoLocal.slice(5, 7)) - 1;
+          if (qtDateDisplay) qtDateDisplay.value = isoToMxDate(todayIsoLocal);
+          qtCalendarPopover.classList.add('hidden');
+        });
+      };
+
+      const toggleCalendar = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!qtCalendarPopover) return;
+        const willOpen = qtCalendarPopover.classList.contains('hidden');
+        if (willOpen) {
+          calViewYear = Number(selectedDateIso.slice(0, 4));
+          calViewMonth = Number(selectedDateIso.slice(5, 7)) - 1;
+          renderCalendar();
+          qtCalendarPopover.classList.remove('hidden');
         } else {
-          qtDate.focus();
-          qtDate.click();
+          qtCalendarPopover.classList.add('hidden');
         }
-      });
-      qtDate?.addEventListener('change', () => {
-        if (qtDateDisplay && qtDate.value) {
-          qtDateDisplay.value = isoToMxDate(qtDate.value);
-        }
-      });
-      qtDateDisplay?.addEventListener('blur', () => {
-        const parsedIso = mxDateToIso(qtDateDisplay.value);
-        if (parsedIso && qtDate) {
-          qtDate.value = parsedIso;
-          qtDateDisplay.value = isoToMxDate(parsedIso);
+      };
+
+      qtDatePickerBtn?.addEventListener('click', toggleCalendar);
+      qtDateDisplay?.addEventListener('click', toggleCalendar);
+      root.addEventListener('click', (ev) => {
+        if (qtCalendarPopover && !qtCalendarPopover.classList.contains('hidden')) {
+          const target = ev.target;
+          if (target && target.closest && !target.closest('.date-mx-wrap')) {
+            qtCalendarPopover.classList.add('hidden');
+          }
         }
       });
 
@@ -1239,7 +1415,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           }
           return;
         }
-        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : (qtDate ? qtDate.value : todayIsoLocal));
+        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : selectedDateIso) || selectedDateIso;
         if (!resolvedDateIso) {
           if (qtErr) {
             qtErr.textContent = 'Ingresa una fecha válida en formato DD/MM/AAAA.';
@@ -1309,9 +1485,9 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
               '<label class="quick-time-field"><span>Remain (horas)</span><input id="qtRemainInput" class="quick-time-input" type="number" step="0.25" min="0" max="1000" value="' + escapeHtml(String(initialRemain)) + '" /></label>' +
               '<label class="quick-time-field"><span>Fecha (DD/MM/AAAA)</span>' +
                 '<span class="date-mx-wrap">' +
-                  '<input id="qtDateDisplay" class="quick-time-input date-mx-input" type="text" placeholder="DD/MM/AAAA" value="' + escapeHtml(isoToMxDate(todayIsoLocal)) + '" required />' +
+                  '<input id="qtDateDisplay" class="quick-time-input date-mx-input" type="text" readonly value="' + escapeHtml(isoToMxDate(todayIsoLocal)) + '" aria-label="Seleccionar fecha en calendario" required />' +
                   '<button id="qtDatePickerBtn" class="date-mx-btn" type="button" title="Seleccionar fecha en calendario" aria-label="Abrir calendario">' + CALENDAR_ICON_SVG + '</button>' +
-                  '<input id="qtDateInput" class="date-mx-native" type="date" value="' + escapeHtml(todayIsoLocal) + '" tabindex="-1" aria-hidden="true" />' +
+                  '<div id="qtCalendarPopover" class="mx-cal-popover hidden" role="dialog" aria-label="Calendario de fecha"></div>' +
                 '</span>' +
               '</label>' +
             '</div>' +
@@ -1376,33 +1552,102 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       const qtForm = document.getElementById('quickTimeForm');
       const qtSpent = document.getElementById('qtSpentInput');
       const qtRemain = document.getElementById('qtRemainInput');
-      const qtDate = document.getElementById('qtDateInput');
       const qtDateDisplay = document.getElementById('qtDateDisplay');
       const qtDatePickerBtn = document.getElementById('qtDatePickerBtn');
+      const qtCalendarPopover = document.getElementById('qtCalendarPopover');
       const qtDesc = document.getElementById('qtDescInput');
       const qtErr = document.getElementById('qtErrorBox');
       let qtRemainManual = false;
       const qtInitialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : null;
+      let selectedDateIso = todayIsoLocal;
+      let calViewYear = Number(todayIsoLocal.slice(0, 4));
+      let calViewMonth = Number(todayIsoLocal.slice(5, 7)) - 1; // 0..11
 
-      qtDatePickerBtn?.addEventListener('click', () => {
-        if (!qtDate) return;
-        if (typeof qtDate.showPicker === 'function') {
-          qtDate.showPicker();
+      const renderCalendar = () => {
+        if (!qtCalendarPopover) return;
+        const firstDay = new Date(calViewYear, calViewMonth, 1);
+        const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7; // Lunes = 0 .. Domingo = 6
+
+        let cells = '';
+        for (let i = 0; i < startOffset; i += 1) {
+          cells += '<span></span>';
+        }
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const iso = calViewYear + '-' + String(calViewMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+          const cls = ['mx-cal-day', iso === todayIsoLocal ? 'today' : '', iso === selectedDateIso ? 'selected' : ''].filter(Boolean).join(' ');
+          cells += '<button class="' + cls + '" type="button" data-cal-iso="' + iso + '">' + day + '</button>';
+        }
+
+        qtCalendarPopover.innerHTML =
+          '<div class="mx-cal-header">' +
+            '<button class="mx-cal-nav-btn" type="button" data-cal-nav="-1" aria-label="Mes anterior">' + CHEVRON_LEFT_SVG + '</button>' +
+            '<span class="mx-cal-month">' + escapeHtml(MX_MONTH_NAMES[calViewMonth] + ' ' + calViewYear) + '</span>' +
+            '<button class="mx-cal-nav-btn" type="button" data-cal-nav="1" aria-label="Mes siguiente">' + CHEVRON_RIGHT_SVG + '</button>' +
+          '</div>' +
+          '<div class="mx-cal-grid">' +
+            '<span class="mx-cal-dow">Lu</span><span class="mx-cal-dow">Ma</span><span class="mx-cal-dow">Mi</span><span class="mx-cal-dow">Ju</span><span class="mx-cal-dow">Vi</span><span class="mx-cal-dow">Sá</span><span class="mx-cal-dow">Do</span>' +
+            cells +
+          '</div>' +
+          '<div class="mx-cal-footer">' +
+            '<button class="mx-cal-today-btn" type="button" data-cal-today="1">Hoy (' + escapeHtml(isoToMxDate(todayIsoLocal)) + ')</button>' +
+          '</div>';
+
+        qtCalendarPopover.querySelectorAll('[data-cal-nav]').forEach((navBtn) => {
+          navBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const delta = Number(navBtn.getAttribute('data-cal-nav'));
+            const next = new Date(calViewYear, calViewMonth + delta, 1);
+            calViewYear = next.getFullYear();
+            calViewMonth = next.getMonth();
+            renderCalendar();
+          });
+        });
+
+        qtCalendarPopover.querySelectorAll('[data-cal-iso]').forEach((dayBtn) => {
+          dayBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const iso = dayBtn.getAttribute('data-cal-iso');
+            if (!iso) return;
+            selectedDateIso = iso;
+            if (qtDateDisplay) qtDateDisplay.value = isoToMxDate(iso);
+            qtCalendarPopover.classList.add('hidden');
+          });
+        });
+
+        qtCalendarPopover.querySelector('[data-cal-today]')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          selectedDateIso = todayIsoLocal;
+          calViewYear = Number(todayIsoLocal.slice(0, 4));
+          calViewMonth = Number(todayIsoLocal.slice(5, 7)) - 1;
+          if (qtDateDisplay) qtDateDisplay.value = isoToMxDate(todayIsoLocal);
+          qtCalendarPopover.classList.add('hidden');
+        });
+      };
+
+      const toggleCalendar = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!qtCalendarPopover) return;
+        const willOpen = qtCalendarPopover.classList.contains('hidden');
+        if (willOpen) {
+          calViewYear = Number(selectedDateIso.slice(0, 4));
+          calViewMonth = Number(selectedDateIso.slice(5, 7)) - 1;
+          renderCalendar();
+          qtCalendarPopover.classList.remove('hidden');
         } else {
-          qtDate.focus();
-          qtDate.click();
+          qtCalendarPopover.classList.add('hidden');
         }
-      });
-      qtDate?.addEventListener('change', () => {
-        if (qtDateDisplay && qtDate.value) {
-          qtDateDisplay.value = isoToMxDate(qtDate.value);
-        }
-      });
-      qtDateDisplay?.addEventListener('blur', () => {
-        const parsedIso = mxDateToIso(qtDateDisplay.value);
-        if (parsedIso && qtDate) {
-          qtDate.value = parsedIso;
-          qtDateDisplay.value = isoToMxDate(parsedIso);
+      };
+
+      qtDatePickerBtn?.addEventListener('click', toggleCalendar);
+      qtDateDisplay?.addEventListener('click', toggleCalendar);
+      root.addEventListener('click', (ev) => {
+        if (qtCalendarPopover && !qtCalendarPopover.classList.contains('hidden')) {
+          const target = ev.target;
+          if (target && target.closest && !target.closest('.date-mx-wrap')) {
+            qtCalendarPopover.classList.add('hidden');
+          }
         }
       });
 
@@ -1437,7 +1682,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           }
           return;
         }
-        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : (qtDate ? qtDate.value : todayIsoLocal));
+        const resolvedDateIso = mxDateToIso(qtDateDisplay ? qtDateDisplay.value : selectedDateIso) || selectedDateIso;
         if (!resolvedDateIso) {
           if (qtErr) {
             qtErr.textContent = 'Ingresa una fecha válida en formato DD/MM/AAAA.';
