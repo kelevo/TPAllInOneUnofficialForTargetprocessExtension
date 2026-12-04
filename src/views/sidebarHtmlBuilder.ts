@@ -988,6 +988,47 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       appearance: textfield;
     }
 
+    input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .ts-quick-input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .ts-quick-input-box .pill-input {
+      padding-right: 32px;
+    }
+
+    .ts-quick-clear-btn {
+      position: absolute;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--tp-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .ts-quick-clear-btn:hover {
+      background: var(--tp-hover);
+    }
+
+    .ts-quick-clear-icon {
+      width: 14px;
+      height: 14px;
+    }
+
     .pill-select:focus {
       border-color: var(--tp-accent);
     }
@@ -2040,13 +2081,18 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const emptySub = 'Busca una tarea abajo para abrirla y capturar horas inmediatamente.';
         const sadFaceSvg = '<svg class="ts-empty-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM15.5 8c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5-1.5-.67-1.5-1.5.67-1.5 1.5-1.5zm-7 0c.83 0 1.5.67 1.5 1.5S9.33 11 8.5 11 7 10.33 7 9.5 7.67 8 8.5 8zm3.5 6c2.33 0 4.32 1.45 5.12 3.5h-1.67c-.69-1.19-1.97-2-3.45-2s-2.75.81-3.45 2H6.88c.8-2.05 2.79-3.5 5.12-3.5z"/></svg>';
 
+        const clearIconSvg = '<svg class="ts-quick-clear-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.3 5.71a1 1 0 00-1.41 0L12 10.59 7.11 5.7A1 1 0 105.7 7.11L10.59 12 5.7 16.89a1 1 0 101.41 1.41L12 13.41l4.89 4.89a1 1 0 001.41-1.41L13.41 12l4.89-4.89a1 1 0 000-1.4z"/></svg>';
+
         els.tsCardsList.innerHTML =
           '<div class="ts-empty-center">' +
             sadFaceSvg +
             '<div class="ts-empty-title">' + escapeHtml(emptyTitle) + '</div>' +
             '<div class="ts-empty-subtitle">' + escapeHtml(emptySub) + '</div>' +
             '<div class="ts-quick-search-wrap">' +
-              '<input id="tsQuickAddSearchInput" class="pill-input" type="search" placeholder="Busca para agregar" value="' + escapeHtml(tsQuickAddSearch) + '" aria-label="Busca para agregar horas a una task" />' +
+              '<div class="ts-quick-input-box">' +
+                '<input id="tsQuickAddSearchInput" class="pill-input" type="search" placeholder="Busca para agregar" value="' + escapeHtml(tsQuickAddSearch) + '" aria-label="Busca para agregar horas a una task" />' +
+                '<button id="tsQuickAddClearBtn" class="ts-quick-clear-btn' + (tsQuickAddSearch ? '' : ' hidden') + '" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">' + clearIconSvg + '</button>' +
+              '</div>' +
               '<div id="tsQuickAddResults" class="ts-quick-results"></div>' +
             '</div>' +
           '</div>';
@@ -2105,12 +2151,23 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         };
 
         const quickInput = document.getElementById('tsQuickAddSearchInput');
+        const quickClearBtn = document.getElementById('tsQuickAddClearBtn');
         if (quickInput) {
           quickInput.addEventListener('input', () => {
             tsQuickAddSearch = quickInput.value || '';
+            quickClearBtn?.classList.toggle('hidden', !tsQuickAddSearch);
             renderQuickResults();
           });
         }
+        quickClearBtn?.addEventListener('click', () => {
+          tsQuickAddSearch = '';
+          if (quickInput) {
+            quickInput.value = '';
+            quickInput.focus();
+          }
+          quickClearBtn.classList.add('hidden');
+          renderQuickResults();
+        });
         renderQuickResults();
         return;
       }

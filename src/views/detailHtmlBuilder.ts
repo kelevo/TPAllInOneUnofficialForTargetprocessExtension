@@ -195,6 +195,98 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       color: var(--tp-link);
     }
 
+    .description-box h3 {
+      margin: 14px 0 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--tp-fg);
+    }
+
+    .description-box table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 8px;
+      background: var(--tp-surface);
+      border: 1px solid var(--tp-border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12px;
+    }
+
+    .description-box thead {
+      background: color-mix(in srgb, var(--tp-accent) 14%, var(--tp-surface));
+    }
+
+    .description-box th {
+      text-align: left;
+      padding: 9px 12px;
+      font-weight: 700;
+      color: var(--tp-fg);
+      border-bottom: 1px solid var(--tp-border);
+      border-right: 1px solid color-mix(in srgb, var(--tp-border) 60%, transparent);
+    }
+
+    .description-box th:first-child,
+    .description-box td:first-child {
+      width: 40px;
+      text-align: center;
+      color: var(--tp-muted);
+    }
+
+    .description-box td {
+      vertical-align: top;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--tp-border);
+      border-right: 1px solid color-mix(in srgb, var(--tp-border) 50%, transparent);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .description-box td p {
+      margin: 0 0 6px;
+    }
+
+    .description-box td p:last-child {
+      margin-bottom: 0;
+    }
+
+    .description-box tr:last-child td {
+      border-bottom: none;
+    }
+
+    .description-box th:last-child,
+    .description-box td:last-child {
+      border-right: none;
+    }
+
+    .tp-media-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 4px 6px 0;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--tp-accent) 14%, var(--tp-bg));
+      border: 1px dashed color-mix(in srgb, var(--tp-accent) 60%, var(--tp-border));
+      color: var(--tp-fg);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .tp-media-chip:hover {
+      background: color-mix(in srgb, var(--tp-accent) 24%, var(--tp-bg));
+      text-decoration: none;
+    }
+
+    .tp-media-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--tp-accent);
+      flex-shrink: 0;
+    }
+
     .section-block {
       margin-top: 16px;
       padding-top: 14px;
@@ -647,10 +739,10 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       background: var(--tp-surface);
       border: 1px solid var(--tp-border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
     }
 
     .entity-chart-title {
@@ -662,7 +754,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     .entity-hbar-item {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 5px;
     }
 
     .entity-hbar-meta {
@@ -687,22 +779,31 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
       flex-shrink: 0;
     }
 
-    .entity-chart-svg {
+    .entity-progress-bar {
+      -webkit-appearance: none;
+      appearance: none;
       width: 100%;
-      height: 10px;
+      height: 9px;
+      border: none;
+      border-radius: 999px;
+      overflow: hidden;
+      background: color-mix(in srgb, var(--tp-fg) 14%, transparent);
       display: block;
     }
 
-    .entity-bar-track {
-      fill: color-mix(in srgb, var(--tp-fg) 14%, transparent);
+    .entity-progress-bar::-webkit-progress-bar {
+      background: color-mix(in srgb, var(--tp-fg) 14%, transparent);
+      border-radius: 999px;
     }
 
-    .entity-bar-hours {
-      fill: var(--vscode-charts-blue, var(--tp-accent));
+    .entity-progress-hours::-webkit-progress-value {
+      background: var(--vscode-charts-blue, var(--tp-accent));
+      border-radius: 999px;
     }
 
-    .entity-bar-recent {
-      fill: var(--vscode-charts-green, var(--tp-accent));
+    .entity-progress-recent::-webkit-progress-value {
+      background: var(--vscode-charts-green, var(--tp-accent));
+      border-radius: 999px;
     }
 
     .ai-btn-icon {
@@ -1035,6 +1136,8 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
     const CALENDAR_ICON_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>';
     const CHEVRON_LEFT_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
     const CHEVRON_RIGHT_SVG = '<svg class="ai-btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+    const IMAGE_MEDIA_SVG = '<svg class="tp-media-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
+    const FILE_MEDIA_SVG = '<svg class="tp-media-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
     const MX_MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     let quickTimeOpen = false;
 
@@ -1105,16 +1208,13 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           return '<div class="muted">Sin datos suficientes todavía.</div>';
         }
         return items.map((it) => {
-          const w = Math.max(8, Math.min(200, Math.round(((it.percent || 0) / 100) * 200)));
+          const pct = Math.max(6, Math.min(100, Math.round(it.percent || 0)));
           return '<div class="entity-hbar-item">' +
             '<div class="entity-hbar-meta">' +
               '<span class="entity-hbar-label" title="' + escapeHtml(it.label) + '">' + escapeHtml(it.label) + '</span>' +
               '<span class="entity-hbar-val">' + escapeHtml(valFn(it)) + '</span>' +
             '</div>' +
-            '<svg class="entity-chart-svg" viewBox="0 0 200 10" aria-hidden="true">' +
-              '<rect class="entity-bar-track" x="0" y="1" width="200" height="8" rx="4" />' +
-              '<rect class="' + barClass + '" x="0" y="1" width="' + w + '" height="8" rx="4" />' +
-            '</svg>' +
+            '<progress class="entity-progress-bar ' + barClass + '" max="100" value="' + pct + '" aria-hidden="true"></progress>' +
           '</div>';
         }).join('');
       };
@@ -1124,11 +1224,11 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         '<div class="entity-charts-grid">' +
           '<div class="entity-chart-card">' +
             '<div class="entity-chart-title">Top 3 tareas con más horas</div>' +
-            renderBars(topHours, 'entity-bar-hours', (it) => it.hours + 'h') +
+            renderBars(topHours, 'entity-progress-hours', (it) => it.hours + 'h') +
           '</div>' +
           '<div class="entity-chart-card">' +
             '<div class="entity-chart-title">3 tareas trabajadas recientemente</div>' +
-            renderBars(recent, 'entity-bar-recent', (it) => (it.modifyDate ? formatDate(it.modifyDate) : '') + (it.hours > 0 ? ' · ' + it.hours + 'h' : '')) +
+            renderBars(recent, 'entity-progress-recent', (it) => (it.modifyDate ? formatDate(it.modifyDate) : '') + (it.hours > 0 ? ' · ' + it.hours + 'h' : '')) +
           '</div>' +
         '</div>' +
       '</section>';
@@ -1280,6 +1380,22 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           '<div class="error-box">' + escapeHtml(state.errorMessage) + '</div>';
         document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
       document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+
+      // Enriquecer marcadores de imagen y enlaces de adjuntos/View Full Size con ícono relleno
+      root.querySelectorAll('.tp-media-chip').forEach((chip) => {
+        chip.innerHTML = IMAGE_MEDIA_SVG + '<span>Imagen adjunta (ver en Targetprocess)</span>';
+      });
+      root.querySelectorAll('.description-box a').forEach((link) => {
+        const text = (link.textContent || '').trim();
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        if (/view full size/i.test(text) || href.includes('attachment.aspx') || /\\.(png|jpe?g|gif|webp|bmp)$/i.test(href)) {
+          link.classList.add('tp-media-chip');
+          link.innerHTML = IMAGE_MEDIA_SVG + '<span>Imagen adjunta — ' + escapeHtml(text || 'Ver en Targetprocess') + '</span>';
+        } else if (/\\.(pdf|xlsx?|docx?|sql|zip|csv|txt)$/i.test(href) || /\\.(pdf|xlsx?|docx?|sql|zip|csv|txt)$/i.test(text)) {
+          link.classList.add('tp-media-chip');
+          link.innerHTML = FILE_MEDIA_SVG + '<span>Archivo adjunto — ' + escapeHtml(text) + '</span>';
+        }
+      });
 
       const toggleQtBtn = document.getElementById('toggleQuickTimeBtn');
       const qtForm = document.getElementById('quickTimeForm');
@@ -1506,6 +1622,10 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
             escapeHtml(formatDate(d.plannedStartDate) + ' → ' + formatDate(d.plannedEndDate)) +
           '</span>'
         : '';
+      const extraMetaHtml =
+        (d.releaseName ? '<span class="meta-label">Release:</span><span class="meta-value">' + escapeHtml(d.releaseName) + '</span>' : '') +
+        (d.businessValue ? '<span class="meta-label">Valor de negocio:</span><span class="meta-value">' + escapeHtml(d.businessValue) + '</span>' : '') +
+        (d.tags ? '<span class="meta-label">Tags:</span><span class="meta-value">' + escapeHtml(d.tags) + '</span>' : '');
 
       const customFieldsHtml = renderCustomFieldsSection(d.customFields, d.id);
       const showRelatedAndCharts = d.kind === 'Project' || d.kind === 'Feature' || d.kind === 'UserStory';
@@ -1534,6 +1654,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           '<span class="meta-label">Creado:</span><span class="meta-value">' + escapeHtml(formatDate(d.createDate)) + '</span>' +
           '<span class="meta-label">Modificado:</span><span class="meta-value">' + escapeHtml(formatDate(d.modifyDate)) + '</span>' +
           plannedDatesHtml +
+          extraMetaHtml +
         '</section>' +
         quickTimeFormHtml +
         '<div class="external-row">' +
@@ -1547,6 +1668,22 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
 
       document.getElementById('closeBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'close' }));
       document.getElementById('copyMarkdownBtn')?.addEventListener('click', () => vscode.postMessage({ type: 'copyMarkdown' }));
+
+      // Enriquecer marcadores de imagen y enlaces de adjuntos/View Full Size con ícono relleno
+      root.querySelectorAll('.tp-media-chip').forEach((chip) => {
+        chip.innerHTML = IMAGE_MEDIA_SVG + '<span>Imagen adjunta (ver en Targetprocess)</span>';
+      });
+      root.querySelectorAll('.description-box a').forEach((link) => {
+        const text = (link.textContent || '').trim();
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        if (/view full size/i.test(text) || href.includes('attachment.aspx') || /\\.(png|jpe?g|gif|webp|bmp)$/i.test(href)) {
+          link.classList.add('tp-media-chip');
+          link.innerHTML = IMAGE_MEDIA_SVG + '<span>Imagen adjunta — ' + escapeHtml(text || 'Ver en Targetprocess') + '</span>';
+        } else if (/\\.(pdf|xlsx?|docx?|sql|zip|csv|txt)$/i.test(href) || /\\.(pdf|xlsx?|docx?|sql|zip|csv|txt)$/i.test(text)) {
+          link.classList.add('tp-media-chip');
+          link.innerHTML = FILE_MEDIA_SVG + '<span>Archivo adjunto — ' + escapeHtml(text) + '</span>';
+        }
+      });
 
       const toggleQtBtn = document.getElementById('toggleQuickTimeBtn');
       const qtForm = document.getElementById('quickTimeForm');

@@ -130,6 +130,10 @@ interface TpRawEntity {
   Process?: TpRawProcess | null;
   Project?: TpRawProject | null;
   Team?: TpRawTeam | null;
+  Epic?: TpRawEntity | null;
+  Release?: { Id?: number; Name?: string } | null;
+  BusinessValue?: { Name?: string } | null;
+  Tags?: string | null;
   Feature?: TpRawEntity | null;
   UserStory?: TpRawEntity | null;
   Assignments?: { Items?: TpRawAssignment[] } | TpRawAssignment[] | null;
@@ -300,6 +304,13 @@ function resolveParentRef(kind: TpActivityKind, raw: TpRawEntity): TpParentRef |
       kind: 'Feature',
       id: raw.Feature.Id,
       name: raw.Feature.Name?.trim() || `Feature #${raw.Feature.Id}`
+    };
+  }
+  if (kind === 'Feature' && raw.Epic && typeof raw.Epic.Id === 'number') {
+    return {
+      kind: 'Epic',
+      id: raw.Epic.Id,
+      name: raw.Epic.Name?.trim() || `Epic #${raw.Epic.Id}`
     };
   }
   if (raw.Project && typeof raw.Project.Id === 'number') {
@@ -1038,6 +1049,9 @@ export class TargetprocessClient {
       ...baseDetail,
       stateId,
       processId,
+      releaseName: raw.Release?.Name?.trim() || undefined,
+      businessValue: raw.BusinessValue?.Name?.trim() || undefined,
+      tags: raw.Tags?.trim() || undefined,
       sanitizedDescriptionHtml,
       hasDescription: sanitizedDescriptionHtml.length > 0,
       relatedTasks: relatedTasksResult,
@@ -1303,22 +1317,26 @@ export class TargetprocessClient {
 
   private buildDetailIncludeSpec(kind: TpDetailEntityKind): string {
     if (kind === 'Project') {
-      return '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate,PlannedStartDate,PlannedEndDate]';
+      return '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate,PlannedStartDate,PlannedEndDate,Tags]';
     }
+    const extraFields =
+      kind === 'Feature'
+        ? 'Epic[Id,Name],Release[Id,Name],Tags,'
+        : 'Release[Id,Name],Tags,';
     return this.buildListIncludeSpec(kind)
       .replace(
         '[Id,Name,EntityState[Name],Project[Id,Name],',
-        '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Project[Id,Name,Process[Id,Name]],'
+        `[Id,Name,Description,CustomFields,${extraFields}EntityState[Id,Name,Process[Id,Name]],Project[Id,Name,Process[Id,Name]],`
       );
   }
 
   private buildDetailFallbackIncludeSpec(kind: TpDetailEntityKind): string {
     if (kind === 'Project') {
-      return '[Id,Name,Description,CustomFields,EntityState[Id,Name],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
+      return '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Process[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
     }
     return this.buildListIncludeSpec(kind).replace(
-      '[Id,Name,EntityState[Name],',
-      '[Id,Name,Description,CustomFields,EntityState[Id,Name],'
+      '[Id,Name,EntityState[Name],Project[Id,Name],',
+      '[Id,Name,Description,CustomFields,EntityState[Id,Name,Process[Id,Name]],Project[Id,Name,Process[Id,Name]],'
     );
   }
 

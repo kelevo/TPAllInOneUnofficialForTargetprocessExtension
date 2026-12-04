@@ -22,7 +22,7 @@ export interface TpAssigneeRef {
 }
 
 export interface TpParentRef {
-  readonly kind: TpEntityKind;
+  readonly kind: TpEntityKind | 'Epic';
   readonly id: number;
   readonly name: string;
 }
@@ -138,6 +138,9 @@ export interface TpActivityDetail extends Omit<TpActivityItem, 'kind' | 'typeBad
   readonly typeBadge: TpDetailTypeBadge;
   readonly stateId?: number;
   readonly processId?: number;
+  readonly releaseName?: string;
+  readonly businessValue?: string;
+  readonly tags?: string;
   readonly sanitizedDescriptionHtml: string;
   readonly hasDescription: boolean;
   readonly relatedTasks: readonly TpRelatedTaskItem[];

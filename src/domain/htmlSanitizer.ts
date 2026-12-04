@@ -120,6 +120,10 @@ export function sanitizeTpHtml(rawHtml: string | null | undefined): string {
     const tagName = rawTagName.toLowerCase();
     const isClosing = fullMatch.startsWith('</');
 
+    if (tagName === 'img' && !isClosing) {
+      return '<span class="tp-media-chip" data-media="image">Imagen adjunta</span>';
+    }
+
     if (!ALLOWED_TAGS.has(tagName)) {
       return '';
     }

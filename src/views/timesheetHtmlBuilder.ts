@@ -160,6 +160,11 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       border-color: var(--tp-accent);
     }
 
+    input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
     .pill-btn {
       display: inline-flex;
       align-items: center;
