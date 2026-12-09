@@ -2785,12 +2785,14 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       });
     }
 
-    function buildCardHtml(item) {
+    function buildCardHtml(item, hideParentLabel) {
       const itemKey = item.kind + ':' + item.id;
       const selected = state.selectedItemKey === itemKey ? ' selected' : '';
-      const parentLine = item.parent
-        ? (item.parent.kind === 'UserStory' ? 'User Story' : item.parent.kind) + ': #' + item.parent.id + ' ' + item.parent.name
-        : (item.project ? 'Proyecto: ' + item.project.name : '');
+      const parentLine = hideParentLabel
+        ? ''
+        : (item.parent
+            ? (item.parent.kind === 'UserStory' ? 'User Story' : item.parent.kind) + ': #' + item.parent.id + ' ' + item.parent.name
+            : (item.project ? 'Proyecto: ' + item.project.name : ''));
       const progressText = formatProgressCard(item.progress);
       const dateText = formatDate(item.modifyDate || item.createDate);
       const stageLabel = displayStageLabel(item.canonicalStage);
@@ -2961,10 +2963,10 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         return total;
       };
 
-      const renderStoryNode = (usNode) => {
+      const renderStoryNode = (usNode, insideFeature) => {
         const hasChildren = usNode.leaves.length > 0;
         if (!hasChildren && usNode.entity) {
-          return buildCardHtml(usNode.entity);
+          return buildCardHtml(usNode.entity, Boolean(insideFeature));
         }
         const isCollapsed = !autoExpandAll && !expandedAccordions.has(usNode.key);
         const itemKey = 'UserStory:' + usNode.id;
@@ -2986,7 +2988,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             '</button>' +
           '</div>' +
           '<div class="assign-tree-children' + (isCollapsed ? ' hidden' : '') + '">' +
-            usNode.leaves.map(buildCardHtml).join('') +
+            usNode.leaves.map((l) => buildCardHtml(l, true)).join('') +
           '</div>' +
         '</div>';
       };
@@ -2995,7 +2997,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const stories = Array.from(fNode.stories.values());
         const childCount = stories.length + fNode.directLeaves.length;
         if (childCount === 0 && fNode.entity) {
-          return buildCardHtml(fNode.entity);
+          return buildCardHtml(fNode.entity, true);
         }
         const isCollapsed = !autoExpandAll && !expandedAccordions.has(fNode.key);
         const itemKey = 'Feature:' + fNode.id;
@@ -3018,8 +3020,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             '</button>' +
           '</div>' +
           '<div class="assign-tree-children' + (isCollapsed ? ' hidden' : '') + '">' +
-            stories.map(renderStoryNode).join('') +
-            fNode.directLeaves.map(buildCardHtml).join('') +
+            stories.map((s) => renderStoryNode(s, true)).join('') +
+            fNode.directLeaves.map((l) => buildCardHtml(l, true)).join('') +
           '</div>' +
         '</div>';
       };
@@ -3033,8 +3035,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const isCollapsed = !autoExpandAll && !expandedAccordions.has(projNode.key);
         const totalInProj = countProjectItems(projNode);
         const featuresHtml = Array.from(projNode.features.values()).map(renderFeatureNode).join('');
-        const directStoriesHtml = Array.from(projNode.directStories.values()).map(renderStoryNode).join('');
-        const directLeavesHtml = projNode.directLeaves.map(buildCardHtml).join('');
+        const directStoriesHtml = Array.from(projNode.directStories.values()).map((s) => renderStoryNode(s, false)).join('');
+        const directLeavesHtml = projNode.directLeaves.map((l) => buildCardHtml(l, true)).join('');
 
         html += '<div class="accordion-group">' +
           '<button class="accordion-header' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-acc-key="' + escapeHtml(projNode.key) + '">' +

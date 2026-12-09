@@ -549,7 +549,12 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       }
 
       case 'openFullTimesheet':
-        await this.deps.onOpenFullTimesheet?.(this.timesheetWeekStartIso, ['Task', 'Bug']);
+        await this.deps.onOpenFullTimesheet?.(this.timesheetWeekStartIso, [
+          'Task',
+          'Bug',
+          'UserStory',
+          'Feature'
+        ]);
         return;
 
       case 'exportMonthlyTimesheet':
@@ -892,14 +897,28 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
         SIDEBAR_NESTED_VIEWS.find((v) => v.id === this.selectedViewId) ?? SIDEBAR_NESTED_VIEWS[0];
       this.selectedViewId = activeView.id;
 
-      this.rawItems = await this.deps.client.getViewActivities(
+      const loadedItems = await this.deps.client.getViewActivities(
         credentials.instanceUrl,
         credentials.apiKey,
         activeView,
         user.id
       );
       if (activeView.presetFilter?.userId === 'ME') {
-        this.myAssignedActivities = this.rawItems;
+        const directAssigned = loadedItems.filter((item) =>
+          item.assignees.some((assignee) => assignee.id === user.id)
+        );
+        this.myAssignedActivities = directAssigned;
+        const children =
+          typeof this.deps.client.getChildrenForAssignedEntities === 'function'
+            ? await this.deps.client.getChildrenForAssignedEntities(
+                credentials.instanceUrl,
+                credentials.apiKey,
+                directAssigned
+              )
+            : [];
+        this.rawItems = [...directAssigned, ...children];
+      } else {
+        this.rawItems = loadedItems;
       }
       this.viewsLoaded = true;
     } catch (error) {

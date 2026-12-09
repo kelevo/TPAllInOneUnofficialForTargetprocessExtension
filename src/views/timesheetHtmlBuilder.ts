@@ -393,6 +393,61 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       background: color-mix(in srgb, var(--vscode-charts-green, var(--tp-accent)) 18%, transparent);
     }
 
+    .ts-branch-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .ts-branch-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      margin-top: 1px;
+      border: none;
+      background: transparent;
+      color: var(--tp-accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ts-branch-toggle.collapsed .project-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .ts-branch-content {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ts-branch-count {
+      font-size: 10px;
+      color: var(--tp-muted);
+      margin-left: 6px;
+      font-weight: 600;
+    }
+
+    tr.ts-depth-1 td:nth-child(2) {
+      padding-left: 18px;
+    }
+
+    tr.ts-depth-2 td:nth-child(2) {
+      padding-left: 36px;
+    }
+
+    tr.ts-depth-3 td:nth-child(2) {
+      padding-left: 52px;
+    }
+
+    tr.ts-subgroup-row {
+      background: color-mix(in srgb, var(--tp-accent) 6%, transparent);
+    }
+
     .day-head-date {
       display: block;
       font-size: 11px;
@@ -754,6 +809,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
     let collapsedProjects = new Set();
+    const collapsedSubGroups = new Set();
     let lastState = null;
     let activeTimeTarget = null;
     let initialRemainValue = null;
@@ -871,7 +927,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
         { kind: 'UserStory', label: 'User Stories' },
         { kind: 'Feature', label: 'Features' }
       ];
-      const enabled = new Set(state.enabledKinds || ['Task', 'Bug']);
+      const enabled = new Set(state.enabledKinds || ['Task', 'Bug', 'UserStory', 'Feature']);
       els.kindFilters.innerHTML = allKinds.map((k) =>
         '<label class="kind-check">' +
           '<input type="checkbox" data-kind="' + k.kind + '"' + (enabled.has(k.kind) ? ' checked' : '') + ' />' +
@@ -959,6 +1015,136 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
         }
         groups.sort((a, b) => a.projectName.localeCompare(b.projectName, 'es', { sensitivity: 'base' }));
 
+        const groupByFeatures = enabled.has('Feature');
+        const groupByStories = enabled.has('UserStory');
+
+        const renderDataRow = (r, depth, opts) => {
+          const dayCells = r.dailyHours.map((h, idx) => {
+            const d = m.days[idx];
+            const tdCls = ['num', d.isToday ? 'day-today' : '', d.isWeekend ? 'day-weekend' : ''].filter(Boolean).join(' ');
+            const boxCls = [
+              'day-box',
+              h <= 0 ? 'day-box-empty' : '',
+              d.isToday ? 'day-box-today' : ''
+            ].filter(Boolean).join(' ');
+            const remainAttr = typeof r.remainHours === 'number' ? String(r.remainHours) : '';
+            return '<td class="' + tdCls + '">' +
+              '<button class="' + boxCls + '" type="button" ' +
+                'data-add-time="1" ' +
+                'data-entity-id="' + r.entityId + '" ' +
+                'data-entity-title="' + escapeHtml(r.title) + '" ' +
+                'data-project-name="' + escapeHtml(r.projectName) + '" ' +
+                'data-date-iso="' + escapeHtml(d.dateKey) + '" ' +
+                'data-date-label="' + escapeHtml(d.dateLabel + ' ' + d.dayShort) + '" ' +
+                'data-remain="' + escapeHtml(remainAttr) + '" ' +
+                'title="Registrar tiempo en #' + r.entityId + ' (' + escapeHtml(d.dateLabel) + ')">' +
+                escapeHtml(fmtHours(h)) +
+              '</button>' +
+            '</td>';
+          }).join('');
+
+          const trClasses = [];
+          if ((r.rowTotalHours || 0) > 0) trClasses.push('row-has-hours');
+          if (depth > 0) trClasses.push('ts-depth-' + Math.min(depth, 3));
+          const toggleBtn = opts && opts.subKey
+            ? '<button class="ts-branch-toggle' + (opts.isCollapsed ? ' collapsed' : '') + '" type="button" data-sub-group="' + escapeHtml(opts.subKey) + '" aria-label="Expandir o contraer hijos">' + chevronSvg() + '</button>'
+            : '';
+          const countTag = opts && typeof opts.childCount === 'number' && opts.childCount > 0
+            ? '<span class="ts-branch-count">(' + opts.childCount + ')</span>'
+            : '';
+          const hideParent = Boolean(opts && opts.hideParent);
+
+          return '<tr' + (trClasses.length ? ' class="' + trClasses.join(' ') + '"' : '') + '>' +
+            '<td><span class="type-badge">' + escapeHtml(r.typeBadge) + '</span></td>' +
+            '<td>' +
+              '<div class="ts-branch-cell">' +
+                toggleBtn +
+                '<div class="ts-branch-content">' +
+                  '<div><button class="activity-link" type="button" data-open-kind="' + escapeHtml(r.entityKind) + '" data-open-id="' + r.entityId + '">#' + r.entityId + ' ' + escapeHtml(r.title) + '</button>' + countTag + '</div>' +
+                  (!hideParent && r.parentLabel ? '<span class="parent-sub">' + escapeHtml(r.parentLabel) + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="col-state">' + escapeHtml(r.state === 'To Do (Abierto)' ? 'Abierto' : r.state) + '</td>' +
+            dayCells +
+            '<td class="num col-total">' + escapeHtml(fmtHours(r.rowTotalHours)) + '</td>' +
+            '<td class="num col-total">' + escapeHtml(fmtHours(r.remainHours)) + '</td>' +
+          '</tr>';
+        };
+
+        const renderVirtualGroupRow = (subKey, kind, badge, id, title, childCount, totalHrs, depth, isCollapsed) => {
+          const hrsTag = totalHrs > 0 ? ' · ' + fmtHours(totalHrs) + 'h' : '';
+          return '<tr class="ts-subgroup-row ts-depth-' + Math.min(depth, 3) + '">' +
+            '<td><span class="type-badge">' + escapeHtml(badge) + '</span></td>' +
+            '<td colspan="11">' +
+              '<div class="ts-branch-cell">' +
+                '<button class="ts-branch-toggle' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-sub-group="' + escapeHtml(subKey) + '" aria-label="Expandir o contraer">' + chevronSvg() + '</button>' +
+                '<div class="ts-branch-content">' +
+                  '<div><button class="activity-link" type="button" data-open-kind="' + escapeHtml(kind) + '" data-open-id="' + id + '">#' + id + ' ' + escapeHtml(title) + '</button>' +
+                  '<span class="ts-branch-count">(' + childCount + hrsTag + ')</span></div>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+          '</tr>';
+        };
+
+        const renderStoryList = (rowsList, parentKey, baseDepth, hideParentOnStory) => {
+          if (!groupByStories) {
+            return rowsList.map((r) => renderDataRow(r, baseDepth, { hideParent: hideParentOnStory })).join('');
+          }
+          const storyMap = new Map();
+          const directLeaves = [];
+          const ordered = [
+            ...rowsList.filter((r) => r.entityKind === 'UserStory'),
+            ...rowsList.filter((r) => r.entityKind !== 'UserStory')
+          ];
+          for (const r of ordered) {
+            if (r.entityKind === 'UserStory') {
+              let node = storyMap.get(r.entityId);
+              if (!node) {
+                node = { id: r.entityId, title: r.title, row: r, children: [] };
+                storyMap.set(r.entityId, node);
+              } else {
+                node.row = r;
+                node.title = r.title;
+              }
+            } else if (r.parentKind === 'UserStory' && r.parentId) {
+              let node = storyMap.get(r.parentId);
+              if (!node) {
+                node = { id: r.parentId, title: r.parentName || ('User Story #' + r.parentId), row: null, children: [] };
+                storyMap.set(r.parentId, node);
+              }
+              node.children.push(r);
+            } else {
+              directLeaves.push(r);
+            }
+          }
+
+          let out = '';
+          const stories = Array.from(storyMap.values()).sort((a, b) => a.title.localeCompare(b.title, 'es', { sensitivity: 'base', numeric: true }));
+          for (const st of stories) {
+            const subKey = parentKey + '|us:' + st.id;
+            const hasKids = st.children.length > 0;
+            const isSubCollapsed = hasKids && collapsedSubGroups.has(subKey);
+            if (st.row) {
+              out += renderDataRow(st.row, baseDepth, {
+                subKey: hasKids ? subKey : null,
+                isCollapsed: isSubCollapsed,
+                childCount: st.children.length,
+                hideParent: hideParentOnStory
+              });
+            } else {
+              const sumH = st.children.reduce((acc, c) => acc + (c.rowTotalHours || 0), 0);
+              out += renderVirtualGroupRow(subKey, 'UserStory', 'US', st.id, st.title, st.children.length, sumH, baseDepth, isSubCollapsed);
+            }
+            if (!isSubCollapsed) {
+              out += st.children.map((c) => renderDataRow(c, baseDepth + 1, { hideParent: true })).join('');
+            }
+          }
+          out += directLeaves.map((r) => renderDataRow(r, baseDepth, { hideParent: hideParentOnStory })).join('');
+          return out;
+        };
+
         rowsHtml = groups.map((grp) => {
           const isCollapsed = collapsedProjects.has(grp.projectName);
           const countLabel = grp.rows.length === 1 ? '1 actividad' : grp.rows.length + ' actividades';
@@ -980,46 +1166,65 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
             return headerRow;
           }
 
-          const itemRows = grp.rows.map((r) => {
-            const dayCells = r.dailyHours.map((h, idx) => {
-              const d = m.days[idx];
-              const tdCls = ['num', d.isToday ? 'day-today' : '', d.isWeekend ? 'day-weekend' : ''].filter(Boolean).join(' ');
-              const boxCls = [
-                'day-box',
-                h <= 0 ? 'day-box-empty' : '',
-                d.isToday ? 'day-box-today' : ''
-              ].filter(Boolean).join(' ');
-              const remainAttr = typeof r.remainHours === 'number' ? String(r.remainHours) : '';
-              return '<td class="' + tdCls + '">' +
-                '<button class="' + boxCls + '" type="button" ' +
-                  'data-add-time="1" ' +
-                  'data-entity-id="' + r.entityId + '" ' +
-                  'data-entity-title="' + escapeHtml(r.title) + '" ' +
-                  'data-project-name="' + escapeHtml(r.projectName) + '" ' +
-                  'data-date-iso="' + escapeHtml(d.dateKey) + '" ' +
-                  'data-date-label="' + escapeHtml(d.dateLabel + ' ' + d.dayShort) + '" ' +
-                  'data-remain="' + escapeHtml(remainAttr) + '" ' +
-                  'title="Registrar tiempo en #' + r.entityId + ' (' + escapeHtml(d.dateLabel) + ')">' +
-                  escapeHtml(fmtHours(h)) +
-                '</button>' +
-              '</td>';
-            }).join('');
+          const projKey = 'proj:' + grp.projectName;
+          if (!groupByFeatures) {
+            return headerRow + renderStoryList(grp.rows, projKey, 0, false);
+          }
 
-            const rowCls = (r.rowTotalHours || 0) > 0 ? ' class="row-has-hours"' : '';
-            return '<tr' + rowCls + '>' +
-              '<td><span class="type-badge">' + escapeHtml(r.typeBadge) + '</span></td>' +
-              '<td>' +
-                '<button class="activity-link" type="button" data-open-kind="' + escapeHtml(r.entityKind) + '" data-open-id="' + r.entityId + '">#' + r.entityId + ' ' + escapeHtml(r.title) + '</button>' +
-                (r.parentLabel ? '<span class="parent-sub">' + escapeHtml(r.parentLabel) + '</span>' : '') +
-              '</td>' +
-              '<td class="col-state">' + escapeHtml(r.state === 'To Do (Abierto)' ? 'Abierto' : r.state) + '</td>' +
-              dayCells +
-              '<td class="num col-total">' + escapeHtml(fmtHours(r.rowTotalHours)) + '</td>' +
-              '<td class="num col-total">' + escapeHtml(fmtHours(r.remainHours)) + '</td>' +
-            '</tr>';
-          }).join('');
+          const featureMap = new Map();
+          const noFeatureRows = [];
+          const orderedProjRows = [
+            ...grp.rows.filter((r) => r.entityKind === 'Feature'),
+            ...grp.rows.filter((r) => r.entityKind !== 'Feature')
+          ];
+          for (const r of orderedProjRows) {
+            if (r.entityKind === 'Feature') {
+              let fNode = featureMap.get(r.entityId);
+              if (!fNode) {
+                fNode = { id: r.entityId, title: r.title, row: r, children: [] };
+                featureMap.set(r.entityId, fNode);
+              } else {
+                fNode.row = r;
+                fNode.title = r.title;
+              }
+            } else if (r.featureId) {
+              let fNode = featureMap.get(r.featureId);
+              if (!fNode) {
+                fNode = { id: r.featureId, title: r.featureName || ('Feature #' + r.featureId), row: null, children: [] };
+                featureMap.set(r.featureId, fNode);
+              }
+              fNode.children.push(r);
+            } else {
+              noFeatureRows.push(r);
+            }
+          }
 
-          return headerRow + itemRows;
+          let innerHtml = '';
+          const features = Array.from(featureMap.values()).sort((a, b) => a.title.localeCompare(b.title, 'es', { sensitivity: 'base', numeric: true }));
+          for (const fNode of features) {
+            const fKey = projKey + '|feat:' + fNode.id;
+            const hasKids = fNode.children.length > 0;
+            const isFCollapsed = hasKids && collapsedSubGroups.has(fKey);
+            if (fNode.row) {
+              innerHtml += renderDataRow(fNode.row, 0, {
+                subKey: hasKids ? fKey : null,
+                isCollapsed: isFCollapsed,
+                childCount: fNode.children.length,
+                hideParent: true
+              });
+            } else {
+              const sumH = fNode.children.reduce((acc, c) => acc + (c.rowTotalHours || 0), 0);
+              innerHtml += renderVirtualGroupRow(fKey, 'Feature', 'Feature', fNode.id, fNode.title, fNode.children.length, sumH, 0, isFCollapsed);
+            }
+            if (!isFCollapsed) {
+              innerHtml += renderStoryList(fNode.children, fKey, 1, true);
+            }
+          }
+          if (noFeatureRows.length > 0) {
+            innerHtml += renderStoryList(noFeatureRows, projKey + '|nofeat', 0, false);
+          }
+
+          return headerRow + innerHtml;
         }).join('');
       } else {
         rowsHtml = '<tr><td colspan="12" class="empty-state">No hay actividades ni horas registradas para los filtros seleccionados en esta semana.</td></tr>';
@@ -1053,6 +1258,17 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
           if (!proj) return;
           if (collapsedProjects.has(proj)) collapsedProjects.delete(proj);
           else collapsedProjects.add(proj);
+          if (lastState) render(lastState);
+        });
+      });
+
+      els.contentRoot.querySelectorAll('[data-sub-group]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const key = btn.getAttribute('data-sub-group');
+          if (!key) return;
+          if (collapsedSubGroups.has(key)) collapsedSubGroups.delete(key);
+          else collapsedSubGroups.add(key);
           if (lastState) render(lastState);
         });
       });

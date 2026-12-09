@@ -894,6 +894,121 @@ export class TargetprocessClient {
     });
   }
 
+  /**
+   * Obtiene vía `GET` las entidades hijas (`UserStories` y `Bugs` de `Features` asignados,
+   * y `Tasks`/`Bugs` de `UserStories` asignadas) para completar la jerarquía
+   * Proyecto > Feature > User Story > Task/Bug sin traer proyectos ni entidades ajenas.
+   */
+  public async getChildrenForAssignedEntities(
+    instanceUrl: string,
+    apiKey: string,
+    assignedParents: readonly TpActivityItem[]
+  ): Promise<TpActivityItem[]> {
+    const baseUrl = validateHttpsInstanceUrl(instanceUrl);
+    const token = validateApiKey(apiKey);
+    if (assignedParents.length === 0) {
+      return [];
+    }
+
+    const chunkIds = (ids: readonly number[], size = 40): number[][] => {
+      const unique = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)));
+      const chunks: number[][] = [];
+      for (let i = 0; i < unique.length; i += size) {
+        chunks.push(unique.slice(i, i + size));
+      }
+      return chunks;
+    };
+
+    const fetchKindByWhere = async (
+      kind: TpActivityKind,
+      whereClause: string
+    ): Promise<TpActivityItem[]> => {
+      const includeSpec = this.buildListIncludeSpec(kind);
+      const minimalIncludeSpec =
+        '[Id,Name,EntityState[Name],Project[Id,Name],Assignments[GeneralUser[Id,FullName]],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
+      try {
+        const raw = await this.fetchCollection<TpRawEntity>(
+          baseUrl,
+          COLLECTION_PATHS[kind],
+          whereClause,
+          includeSpec,
+          token,
+          3,
+          'ModifyDate'
+        );
+        return raw
+          .map((item) => mapActivityItem(baseUrl, kind, item))
+          .filter((item): item is TpActivityItem => item !== undefined)
+          .map((item) => ({ ...item, inheritedAssignment: true }));
+      } catch (error) {
+        if (error instanceof TpNetworkError && error.statusCode === 400) {
+          try {
+            const raw = await this.fetchCollection<TpRawEntity>(
+              baseUrl,
+              COLLECTION_PATHS[kind],
+              whereClause,
+              minimalIncludeSpec,
+              token,
+              3,
+              'ModifyDate'
+            );
+            return raw
+              .map((item) => mapActivityItem(baseUrl, kind, item))
+              .filter((item): item is TpActivityItem => item !== undefined)
+              .map((item) => ({ ...item, inheritedAssignment: true }));
+          } catch (fallbackError) {
+            this.logger?.info(
+              `No se pudieron cargar hijos ${kind}: ${sanitizeErrorMessage(fallbackError, [token])}`
+            );
+            return [];
+          }
+        }
+        this.logger?.info(
+          `No se pudieron cargar hijos ${kind}: ${sanitizeErrorMessage(error, [token])}`
+        );
+        return [];
+      }
+    };
+
+    const featureIds = assignedParents.filter((i) => i.kind === 'Feature').map((i) => i.id);
+    const usIds = assignedParents.filter((i) => i.kind === 'UserStory').map((i) => i.id);
+
+    const featureChunks = chunkIds(featureIds);
+    const childStoriesAndFeatureBugs = (
+      await Promise.all(
+        featureChunks.flatMap((chunk) => [
+          fetchKindByWhere('UserStory', `(Feature.Id in (${chunk.join(',')}))`),
+          fetchKindByWhere('Bug', `(Feature.Id in (${chunk.join(',')}))`)
+        ])
+      )
+    ).flat();
+
+    const allUsIds = [
+      ...usIds,
+      ...childStoriesAndFeatureBugs.filter((i) => i.kind === 'UserStory').map((i) => i.id)
+    ];
+    const usChunks = chunkIds(allUsIds);
+    const childTasksAndUsBugs = (
+      await Promise.all(
+        usChunks.flatMap((chunk) => [
+          fetchKindByWhere('Task', `(UserStory.Id in (${chunk.join(',')}))`),
+          fetchKindByWhere('Bug', `(UserStory.Id in (${chunk.join(',')}))`)
+        ])
+      )
+    ).flat();
+
+    const existingKeys = new Set(assignedParents.map((i) => `${i.kind}:${i.id}`));
+    const result: TpActivityItem[] = [];
+    for (const child of [...childStoriesAndFeatureBugs, ...childTasksAndUsBugs]) {
+      const key = `${child.kind}:${child.id}`;
+      if (!existingKeys.has(key)) {
+        existingKeys.add(key);
+        result.push(child);
+      }
+    }
+    return result;
+  }
+
   public async getActivityDetail(
     instanceUrl: string,
     apiKey: string,

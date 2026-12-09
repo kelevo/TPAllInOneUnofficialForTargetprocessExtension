@@ -71,6 +71,7 @@ export interface TpActivityItem {
   readonly parent?: TpParentRef;
   readonly feature?: { readonly id: number; readonly name: string };
   readonly assignees: readonly TpAssigneeRef[];
+  readonly inheritedAssignment?: boolean;
   readonly progress?: TpProgressInfo;
   readonly createDate?: string;
   readonly modifyDate?: string;

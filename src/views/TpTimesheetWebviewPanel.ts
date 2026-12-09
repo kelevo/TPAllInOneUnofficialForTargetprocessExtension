@@ -38,7 +38,7 @@ export interface TimesheetPanelState {
   readonly errorMessage: string | null;
 }
 
-const DEFAULT_KINDS: readonly TpTimesheetEntityKind[] = ['Task', 'Bug'];
+const DEFAULT_KINDS: readonly TpTimesheetEntityKind[] = ['Task', 'Bug', 'UserStory', 'Feature'];
 
 /**
  * Panel de tabla semanal completa (7 días: Lun..Dom) en el área del editor.
@@ -137,10 +137,19 @@ export class TpTimesheetWebviewPanel implements vscode.Disposable {
         )
       ]);
 
-      this.rawTimeEntries = entries;
-      this.assignedItems = assigned.filter((item) =>
+      const directlyAssigned = assigned.filter((item) =>
         item.assignees.some((assignee) => assignee.id === user.id)
       );
+      const children =
+        typeof this.deps.client.getChildrenForAssignedEntities === 'function'
+          ? await this.deps.client.getChildrenForAssignedEntities(
+              credentials.instanceUrl,
+              credentials.apiKey,
+              directlyAssigned
+            )
+          : [];
+      this.rawTimeEntries = entries;
+      this.assignedItems = [...directlyAssigned, ...children];
     } catch (error) {
       const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
       this.errorMessage = `No se pudo cargar la Hoja de tiempos: ${sanitized}`;

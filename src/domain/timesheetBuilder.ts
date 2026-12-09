@@ -39,7 +39,12 @@ export interface TimesheetRow {
   readonly title: string;
   readonly state: string;
   readonly projectName: string;
+  readonly parentId?: number;
+  readonly parentKind?: string;
+  readonly parentName?: string;
   readonly parentLabel?: string;
+  readonly featureId?: number;
+  readonly featureName?: string;
   readonly featureLabel?: string;
   readonly dailyHours: readonly number[];
   readonly rowTotalHours: number;
@@ -238,7 +243,12 @@ interface MutableRow {
   title: string;
   state: string;
   projectName: string;
+  parentId?: number;
+  parentKind?: string;
+  parentName?: string;
   parentLabel?: string;
+  featureId?: number;
+  featureName?: string;
   featureLabel?: string;
   dailyHours: number[];
   remainHours?: number;
@@ -292,6 +302,15 @@ export function buildWeeklyTimesheet(params: BuildWeeklyTimesheetParams): Weekly
       ? `Feature: #${item.feature.id} ${item.feature.name}`
       : undefined;
 
+    const featureId =
+      item.kind === 'Feature'
+        ? item.id
+        : item.feature?.id ?? (item.parent?.kind === 'Feature' ? item.parent.id : undefined);
+    const featureName =
+      item.kind === 'Feature'
+        ? item.title
+        : item.feature?.name ?? (item.parent?.kind === 'Feature' ? item.parent.name : undefined);
+
     rowMap.set(key, {
       key,
       entityId: item.id,
@@ -299,7 +318,12 @@ export function buildWeeklyTimesheet(params: BuildWeeklyTimesheetParams): Weekly
       title: item.title,
       state: item.canonicalStage,
       projectName: item.project?.name ?? 'Sin Proyecto',
+      parentId: item.parent?.id,
+      parentKind: item.parent?.kind,
+      parentName: item.parent?.name,
       parentLabel,
+      featureId,
+      featureName,
       featureLabel,
       dailyHours: [0, 0, 0, 0, 0, 0, 0],
       remainHours: item.progress?.timeRemainHours
@@ -329,7 +353,12 @@ export function buildWeeklyTimesheet(params: BuildWeeklyTimesheetParams): Weekly
         title: entry.entityName,
         state: normalizeStage(entry.entityState),
         projectName: entry.project?.name ?? 'Sin Proyecto',
+        parentId: entry.parent?.id,
+        parentKind: entry.parent?.kind,
+        parentName: entry.parent?.name,
         parentLabel,
+        featureId: entry.entityKind === 'Feature' ? entry.entityId : (entry.parent?.kind === 'Feature' ? entry.parent.id : undefined),
+        featureName: entry.entityKind === 'Feature' ? entry.entityName : (entry.parent?.kind === 'Feature' ? entry.parent.name : undefined),
         dailyHours: [0, 0, 0, 0, 0, 0, 0],
         remainHours: entry.remainHours
       };
@@ -367,7 +396,12 @@ export function buildWeeklyTimesheet(params: BuildWeeklyTimesheetParams): Weekly
         title: r.title,
         state: r.state,
         projectName: r.projectName,
+        parentId: r.parentId,
+        parentKind: r.parentKind,
+        parentName: r.parentName,
         parentLabel: r.parentLabel,
+        featureId: r.featureId,
+        featureName: r.featureName,
         featureLabel: r.featureLabel,
         dailyHours: r.dailyHours,
         rowTotalHours,

@@ -100,7 +100,9 @@ export function applyNonStageFilters(
       if (loggedUserId === undefined) {
         return false;
       }
-      const isAssignedToMe = item.assignees.some((a) => a.id === loggedUserId);
+      const isAssignedToMe =
+        item.inheritedAssignment === true ||
+        item.assignees.some((a) => a.id === loggedUserId);
       if (!isAssignedToMe) {
         return false;
       }
