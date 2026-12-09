@@ -1500,6 +1500,18 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         }
       });
 
+      document.getElementById('startDetailTimerBtn')?.addEventListener('click', () => {
+        vscode.postMessage({
+          type: 'startTaskTimer',
+          payload: {
+            taskId: d.id,
+            taskTitle: d.title,
+            projectName: d.project ? d.project.name : undefined,
+            initialRemainHours: qtInitialRemain !== null ? qtInitialRemain : undefined
+          }
+        });
+      });
+
       toggleQtBtn?.addEventListener('click', () => {
         quickTimeOpen = !quickTimeOpen;
         qtForm?.classList.toggle('hidden', !quickTimeOpen);
@@ -1546,6 +1558,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           type: 'submitDetailTimeEntry',
           payload: {
             entityId: d.id,
+            entityType: d.kind,
             spentHours,
             remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
             dateIso: resolvedDateIso,
@@ -1587,15 +1600,21 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       })();
       const initialRemain = d.progress && typeof d.progress.timeRemainHours === 'number' ? d.progress.timeRemainHours : '';
-      const progressCellHtml = d.kind === 'Task'
+      const canAddTime = d.kind === 'Task' || d.kind === 'UserStory' || d.kind === 'Bug' || d.kind === 'Feature';
+      const DETAIL_TIMER_SVG = '<svg class="btn-icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>';
+      const startTimerBtnHtml = d.kind === 'Task'
+        ? '<button id="startDetailTimerBtn" class="ai-gen-btn" type="button" title="Iniciar cronómetro para esta tarea">' + DETAIL_TIMER_SVG + '<span>Iniciar timer</span></button>'
+        : '';
+      const progressCellHtml = canAddTime
         ? '<span class="progress-control-row">' +
             '<span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>' +
             '<button id="toggleQuickTimeBtn" class="state-save-btn" type="button">' + ADD_TIME_ICON_SVG + '<span>Agregar horas</span></button>' +
+            startTimerBtnHtml +
           '</span>'
         : '<span class="meta-value">' + escapeHtml(formatProgress(d.progress)) + '</span>';
 
-      const quickTimeFormHtml = d.kind === 'Task'
-        ? '<form id="quickTimeForm" class="quick-time-card' + (quickTimeOpen ? '' : ' hidden') + '" data-entity-id="' + d.id + '">' +
+      const quickTimeFormHtml = canAddTime
+        ? '<form id="quickTimeForm" class="quick-time-card' + (quickTimeOpen ? '' : ' hidden') + '" data-entity-id="' + d.id + '" data-entity-kind="' + escapeHtml(d.kind) + '">' +
             '<div class="quick-time-grid">' +
               '<label class="quick-time-field"><span>Spent (horas) *</span><input id="qtSpentInput" class="quick-time-input" type="number" step="0.25" min="0.25" max="24" required /></label>' +
               '<label class="quick-time-field"><span>Remain (horas)</span><input id="qtRemainInput" class="quick-time-input" type="number" step="0.25" min="0" max="1000" value="' + escapeHtml(String(initialRemain)) + '" /></label>' +
@@ -1788,6 +1807,18 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
         }
       });
 
+      document.getElementById('startDetailTimerBtn')?.addEventListener('click', () => {
+        vscode.postMessage({
+          type: 'startTaskTimer',
+          payload: {
+            taskId: d.id,
+            taskTitle: d.title,
+            projectName: d.project ? d.project.name : undefined,
+            initialRemainHours: qtInitialRemain !== null ? qtInitialRemain : undefined
+          }
+        });
+      });
+
       toggleQtBtn?.addEventListener('click', () => {
         quickTimeOpen = !quickTimeOpen;
         qtForm?.classList.toggle('hidden', !quickTimeOpen);
@@ -1834,6 +1865,7 @@ export function buildDetailWebviewHtml(options: DetailHtmlOptions): string {
           type: 'submitDetailTimeEntry',
           payload: {
             entityId: d.id,
+            entityType: d.kind,
             spentHours,
             remainHours: qtRemain && qtRemain.value !== '' ? Number(qtRemain.value) : undefined,
             dateIso: resolvedDateIso,

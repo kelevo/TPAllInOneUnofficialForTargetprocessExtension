@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildQaDashboardSummary,
+  classifyTestPlanBucket,
+  groupTestPlansByBucket,
   normalizeTestCaseStatus,
   TpTestPlanSummary
 } from '../../src/domain/qaTestPlans';
@@ -60,5 +62,72 @@ describe('qaTestPlans', () => {
     });
     expect(notifs.map((n) => n.id)).toEqual(['qa-failed-151113', 'qa-passed-151200']);
     expect(notifs.every((n) => n.level === 'qa' && n.action === 'openQa')).toBe(true);
+  });
+
+  it('clasifica y agrupa Test Plans en failed, pending y passed', () => {
+    const failedPlan: TpTestPlanSummary = {
+      id: 1,
+      name: 'Plan fallido',
+      state: 'Open',
+      assignees: [],
+      entityUrl: 'https://ptxit.tpondemand.com/entity/1',
+      passedCount: 2,
+      failedCount: 1,
+      blockedCount: 0,
+      notRunCount: 0,
+      onHoldCount: 0,
+      totalRuns: 1
+    };
+    const pendingPlan: TpTestPlanSummary = {
+      id: 2,
+      name: 'Plan pendiente',
+      state: 'Open',
+      assignees: [],
+      entityUrl: 'https://ptxit.tpondemand.com/entity/2',
+      passedCount: 2,
+      failedCount: 0,
+      blockedCount: 0,
+      notRunCount: 3,
+      onHoldCount: 0,
+      totalRuns: 1
+    };
+    const emptyPlan: TpTestPlanSummary = {
+      id: 3,
+      name: 'Plan sin ejecuciones',
+      state: 'Open',
+      assignees: [],
+      entityUrl: 'https://ptxit.tpondemand.com/entity/3',
+      passedCount: 0,
+      failedCount: 0,
+      blockedCount: 0,
+      notRunCount: 0,
+      onHoldCount: 0,
+      totalRuns: 0
+    };
+    const passedPlan: TpTestPlanSummary = {
+      id: 4,
+      name: 'Plan aprobado',
+      state: 'Done',
+      assignees: [],
+      entityUrl: 'https://ptxit.tpondemand.com/entity/4',
+      passedCount: 5,
+      failedCount: 0,
+      blockedCount: 0,
+      notRunCount: 0,
+      onHoldCount: 0,
+      totalRuns: 1
+    };
+
+    expect(classifyTestPlanBucket(failedPlan)).toBe('failed');
+    expect(classifyTestPlanBucket(pendingPlan)).toBe('pending');
+    expect(classifyTestPlanBucket(emptyPlan)).toBe('pending');
+    expect(classifyTestPlanBucket(passedPlan)).toBe('passed');
+
+    const grouped = groupTestPlansByBucket([passedPlan, pendingPlan, failedPlan, emptyPlan]);
+    expect(grouped.map((g) => [g.bucket, g.plans.length])).toEqual([
+      ['failed', 1],
+      ['pending', 2],
+      ['passed', 1]
+    ]);
   });
 });

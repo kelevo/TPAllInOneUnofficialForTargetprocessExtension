@@ -92,5 +92,62 @@ describe('MCP Server Read-Only — Registro estricto de tools y sanitización', 
     expect(httpErr.isError).toBe(true);
     expect(httpErr.content[0].text).toMatch(/HTTPS/i);
     expect(httpErr.content[0].text).not.toContain(secret);
+    expect(httpErr.content[0].text).not.toContain('(solo lectura)');
+  });
+
+  it('acepta #ID como cadena y resuelve Project sin marcar error de solo lectura', async () => {
+    const capturedHandlers = new Map<string, (args: Record<string, unknown>) => Promise<unknown>>();
+    const mockServer = {
+      registerTool: vi.fn(
+        (
+          name: string,
+          _config: unknown,
+          handler: (args: Record<string, unknown>) => Promise<unknown>
+        ) => {
+          capturedHandlers.set(name, handler);
+        }
+      )
+    } as unknown as McpServer;
+
+    const getActivityDetail = vi.fn(async () => ({
+      id: 141746,
+      kind: 'Project',
+      typeBadge: 'Project',
+      title: 'Cancelación de cargos',
+      canonicalStage: 'En progreso',
+      rawStage: 'En progreso',
+      assignees: [],
+      entityUrl: 'https://ptxit.tpondemand.com/entity/141746',
+      descriptionHtml: '<p>Desc</p>',
+      comments: [],
+      relatedTasks: [],
+      attachments: [],
+      customFields: []
+    }));
+
+    const client = {
+      resolveEntityKindById: vi.fn(async () => 'Project' as const),
+      getActivityDetail
+    } as unknown as TargetprocessClient;
+
+    registerReadOnlyMcpTools(mockServer, client, () => ({
+      baseUrl: 'https://ptxit.tpondemand.com',
+      apiKey: 'valid-key'
+    }));
+
+    const detailHandler = capturedHandlers.get('tp_get_entity_detail')!;
+    const res = (await detailHandler({ id: '#141746' })) as {
+      isError?: boolean;
+      content: Array<{ text: string }>;
+    };
+
+    expect(res.isError).toBeUndefined();
+    expect(getActivityDetail).toHaveBeenCalledWith(
+      'https://ptxit.tpondemand.com',
+      'valid-key',
+      'Project',
+      141746
+    );
+    expect(res.content[0].text).toContain('Cancelación de cargos');
   });
 });

@@ -123,4 +123,31 @@ describe('TpStatusBarAndReminder', () => {
     expect(client.validateConnection).not.toHaveBeenCalled();
     controller.dispose();
   });
+
+  it('muestra el cronómetro activo $(watch) #ID HH:MM:SS en la barra de estado y lo limpia al detener', () => {
+    const { authService, globalState } = createAuth('valid-token');
+    const fixedNow = new Date(1_700_000_090_000);
+    const controller = new TpStatusBarAndReminder({
+      authService,
+      client: {} as TargetprocessClient,
+      globalState,
+      openTimesheetCommand: 'tpExtension.openTimesheet',
+      focusTimerCommand: 'tpExtension.focusActiveTimer',
+      onOpenTimesheet: vi.fn(),
+      nowProvider: () => fixedNow
+    });
+
+    controller.setActiveTimer({
+      taskId: 161591,
+      taskTitle: 'Ajustar matriz',
+      startedAtMs: 1_700_000_000_000,
+      accumulatedMs: 0,
+      paused: false
+    });
+    expect(controller.getActiveTimerText()).toBe('$(watch) #161591 00:01:30');
+
+    controller.setActiveTimer(null);
+    expect(controller.getActiveTimerText()).toBe('');
+    controller.dispose();
+  });
 });

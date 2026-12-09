@@ -743,9 +743,245 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
 
     .ts-days-strip {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: auto repeat(7, minmax(0, 1fr)) auto;
       gap: 4px;
       width: 100%;
+      align-items: stretch;
+    }
+
+    .ts-week-nav-btn {
+      background: var(--tp-card-bg);
+      color: var(--tp-fg);
+      border: 1px solid var(--tp-border);
+      border-radius: 8px;
+      padding: 0 5px;
+      min-width: 24px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ts-week-nav-btn:hover {
+      border-color: var(--tp-accent);
+      color: var(--tp-accent);
+    }
+
+    .ts-week-nav-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .activity-card.card-has-hours {
+      background: color-mix(in srgb, var(--vscode-charts-green, var(--tp-accent)) 12%, var(--tp-card-bg));
+      border-left: 3px solid var(--vscode-charts-green, var(--tp-accent));
+    }
+
+    .qa-bucket-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .qa-bucket-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--tp-border);
+      background: var(--tp-card-bg);
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qa-bucket-header.bucket-failed {
+      border-left: 3px solid var(--vscode-charts-red, #f14c4c);
+    }
+
+    .qa-bucket-header.bucket-pending {
+      border-left: 3px solid var(--vscode-charts-yellow, #cca700);
+    }
+
+    .qa-bucket-header.bucket-passed {
+      border-left: 3px solid var(--vscode-charts-green, #3fb950);
+    }
+
+    .qa-bucket-header.collapsed .accordion-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .qa-bucket-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 6px;
+    }
+
+    .active-timer-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--tp-accent);
+      background: color-mix(in srgb, var(--tp-accent) 12%, var(--tp-card-bg));
+      margin-top: 2px;
+    }
+
+    .timer-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .timer-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .timer-banner-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--tp-accent);
+      flex-shrink: 0;
+    }
+
+    .timer-banner-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--tp-fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .timer-banner-clock {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--tp-accent);
+      flex-shrink: 0;
+    }
+
+    .timer-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .timer-action-btn {
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--tp-border);
+      background: var(--tp-card-bg);
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .timer-action-btn:hover {
+      border-color: var(--tp-accent);
+    }
+
+    .timer-action-btn.primary {
+      background: var(--tp-accent);
+      border-color: var(--tp-accent);
+      color: var(--tp-accent-fg);
+    }
+
+    .timer-confirm-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--tp-border);
+    }
+
+    .timer-confirm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .timer-confirm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 10px;
+      color: var(--tp-muted);
+    }
+
+    .timer-confirm-input {
+      width: 100%;
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--tp-border);
+      background: var(--tp-bg);
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .timer-confirm-input:focus {
+      border-color: var(--tp-accent);
+    }
+
+    .timer-confirm-error {
+      font-size: 11px;
+      color: var(--vscode-errorForeground, #f48771);
+    }
+
+    .task-timer-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--tp-border);
+      background: var(--tp-card-bg);
+      color: var(--tp-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-timer-btn:hover {
+      border-color: var(--tp-accent);
+      color: var(--tp-accent);
+    }
+
+    .task-timer-btn.active {
+      background: var(--tp-accent);
+      border-color: var(--tp-accent);
+      color: var(--tp-accent-fg);
+    }
+
+    .task-timer-btn svg {
+      width: 13px;
+      height: 13px;
     }
 
     .ts-day-cell {
@@ -1497,6 +1733,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         <button id="tabNotifications" class="primary-seg-btn" type="button" role="tab" title="Notificaciones"><span>Notificaciones</span><span id="notifTabCount" class="notif-badge-dot hidden">0</span></button>
         <button id="tabDashboard" class="primary-seg-btn" type="button" role="tab" title="Dashboard">Dashboard</button>
       </div>
+
+      <div id="activeTimerBanner" class="active-timer-banner hidden" aria-live="polite"></div>
     </div>
 
     <!-- TAB 1: Árbol completo -->
@@ -1663,6 +1901,11 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
     let expandedAccordions = new Set();
     let expandedQaPlanIds = new Set();
     let expandedQaProjects = new Set();
+    let collapsedQaBuckets = new Set();
+    let timerStopConfirmOpen = false;
+    let timerStopError = '';
+    let timerStopSaving = false;
+    let timerTickHandle = null;
     let qaSearchText = '';
     let qaStatusFilter = 'ALL';
     let selectedTimesheetDayIdx = null;
@@ -1705,6 +1948,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       welcomeText: document.getElementById('welcomeText'),
       gearBtn: document.getElementById('gearBtn'),
       noticeBanner: document.getElementById('noticeBanner'),
+      activeTimerBanner: document.getElementById('activeTimerBanner'),
       tabTree: document.getElementById('tabTree'),
       tabQaTests: document.getElementById('tabQaTests'),
       tabTimesheet: document.getElementById('tabTimesheet'),
@@ -1843,6 +2087,175 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       return '<svg class="accordion-chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
     }
 
+    const TIMER_CLOCK_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>';
+
+    function formatClockMs(ms) {
+      const totalSec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    function getActiveTimerElapsedMs(t) {
+      if (!t) return 0;
+      const base = Math.max(0, Number(t.accumulatedMs) || 0);
+      if (t.paused) return base;
+      return base + Math.max(0, Date.now() - Number(t.startedAtMs || 0));
+    }
+
+    function computeBillableHoursFromMs(ms) {
+      if (!ms || ms <= 0) return 0.01;
+      const rounded = Math.round((ms / 3600000) * 100) / 100;
+      return Math.max(0.01, Math.min(24, rounded));
+    }
+
+    function renderTaskTimerBtn(taskId, taskTitle, projectName, remainHours) {
+      const isRunning = Boolean(state.activeTimer && state.activeTimer.taskId === taskId);
+      const remainAttr = typeof remainHours === 'number' && Number.isFinite(remainHours) ? String(remainHours) : '';
+      return '<button class="task-timer-btn' + (isRunning ? ' active' : '') + '" type="button" ' +
+        'data-start-timer="1" ' +
+        'data-timer-id="' + taskId + '" ' +
+        'data-timer-title="' + escapeHtml(taskTitle || '') + '" ' +
+        'data-timer-project="' + escapeHtml(projectName || '') + '" ' +
+        'data-timer-remain="' + escapeHtml(remainAttr) + '" ' +
+        'title="' + (isRunning ? 'Cronómetro activo en #' + taskId : 'Iniciar cronómetro en #' + taskId) + '" ' +
+        'aria-label="Iniciar cronómetro en Task #' + taskId + '">' +
+        TIMER_CLOCK_SVG +
+      '</button>';
+    }
+
+    function renderActiveTimerBanner() {
+      const banner = els.activeTimerBanner;
+      if (!banner) return;
+      if (timerTickHandle) {
+        clearInterval(timerTickHandle);
+        timerTickHandle = null;
+      }
+
+      const t = state.activeTimer;
+      if (!t) {
+        timerStopConfirmOpen = false;
+        timerStopError = '';
+        timerStopSaving = false;
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const elapsedMs = getActiveTimerElapsedMs(t);
+      const clockText = formatClockMs(elapsedMs);
+      const suggestedSpent = computeBillableHoursFromMs(elapsedMs);
+      const hasInitRemain = typeof t.initialRemainHours === 'number' && Number.isFinite(t.initialRemainHours);
+      const suggestedRemain = hasInitRemain
+        ? Math.max(0, Math.round((t.initialRemainHours - suggestedSpent) * 100) / 100)
+        : '';
+
+      const confirmHtml = timerStopConfirmOpen
+        ? '<div class="timer-confirm-box">' +
+            '<div class="timer-confirm-grid">' +
+              '<label class="timer-confirm-field">Spent (horas) *<input id="timerSpentInput" class="timer-confirm-input" type="number" step="0.01" min="0.01" max="24" value="' + escapeHtml(String(suggestedSpent)) + '" /></label>' +
+              '<label class="timer-confirm-field">Remain (horas)<input id="timerRemainInput" class="timer-confirm-input" type="number" step="0.01" min="0" max="1000" value="' + escapeHtml(String(suggestedRemain)) + '" placeholder="Opcional" /></label>' +
+            '</div>' +
+            '<input id="timerDescInput" class="timer-confirm-input" type="text" placeholder="Descripción opcional del trabajo..." />' +
+            (timerStopError ? '<div class="timer-confirm-error">' + escapeHtml(timerStopError) + '</div>' : '') +
+            '<div class="timer-banner-actions">' +
+              '<button id="timerConfirmSaveBtn" class="timer-action-btn primary" type="button"' + (timerStopSaving ? ' disabled' : '') + '>' + (timerStopSaving ? 'Guardando...' : 'Confirmar y guardar') + '</button>' +
+              '<button id="timerCancelStopBtn" class="timer-action-btn" type="button">Cancelar</button>' +
+            '</div>' +
+          '</div>'
+        : '';
+
+      banner.innerHTML =
+        '<div class="timer-banner-top">' +
+          '<div class="timer-banner-info">' +
+            '<span class="timer-banner-icon">' + TIMER_CLOCK_SVG + '</span>' +
+            '<span class="timer-banner-title" title="#' + t.taskId + ' ' + escapeHtml(t.taskTitle) + '">#' + t.taskId + ' ' + escapeHtml(t.taskTitle) + '</span>' +
+          '</div>' +
+          '<span id="activeTimerClock" class="timer-banner-clock">' + escapeHtml(clockText) + '</span>' +
+        '</div>' +
+        '<div class="timer-banner-actions">' +
+          '<button id="timerPauseResumeBtn" class="timer-action-btn" type="button">' + (t.paused ? 'Reanudar' : 'Pausar') + '</button>' +
+          '<button id="timerStopBtn" class="timer-action-btn primary" type="button">Detener y guardar</button>' +
+          '<button id="timerDiscardBtn" class="timer-action-btn" type="button">Descartar</button>' +
+        '</div>' +
+        confirmHtml;
+
+      document.getElementById('timerPauseResumeBtn')?.addEventListener('click', () => {
+        post(t.paused ? 'resumeTaskTimer' : 'pauseTaskTimer');
+      });
+      document.getElementById('timerStopBtn')?.addEventListener('click', () => {
+        if (!t.paused) {
+          post('pauseTaskTimer');
+        }
+        timerStopConfirmOpen = true;
+        timerStopError = '';
+        renderActiveTimerBanner();
+      });
+      document.getElementById('timerDiscardBtn')?.addEventListener('click', () => {
+        timerStopConfirmOpen = false;
+        timerStopError = '';
+        post('discardTaskTimer');
+      });
+      document.getElementById('timerCancelStopBtn')?.addEventListener('click', () => {
+        timerStopConfirmOpen = false;
+        timerStopError = '';
+        renderActiveTimerBanner();
+      });
+
+      const spentInput = document.getElementById('timerSpentInput');
+      const remainInput = document.getElementById('timerRemainInput');
+      let remainManuallyEdited = false;
+      remainInput?.addEventListener('input', () => { remainManuallyEdited = true; });
+      spentInput?.addEventListener('input', () => {
+        if (remainManuallyEdited || !hasInitRemain || !remainInput) return;
+        const sp = Number(spentInput.value);
+        if (Number.isFinite(sp) && sp >= 0) {
+          remainInput.value = String(Math.max(0, Math.round((t.initialRemainHours - sp) * 100) / 100));
+        }
+      });
+
+      document.getElementById('timerConfirmSaveBtn')?.addEventListener('click', () => {
+        const sp = Number(spentInput ? spentInput.value : suggestedSpent);
+        if (!Number.isFinite(sp) || sp <= 0) {
+          timerStopError = 'Las horas invertidas (Spent) deben ser mayores a 0.';
+          renderActiveTimerBanner();
+          return;
+        }
+        const rawRem = remainInput ? remainInput.value.trim() : '';
+        const rem = rawRem === '' ? undefined : Number(rawRem);
+        if (rem !== undefined && (!Number.isFinite(rem) || rem < 0)) {
+          timerStopError = 'Remain debe ser mayor o igual a 0.';
+          renderActiveTimerBanner();
+          return;
+        }
+        const descEl = document.getElementById('timerDescInput');
+        const now = new Date();
+        const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        timerStopSaving = true;
+        timerStopError = '';
+        renderActiveTimerBanner();
+        post('confirmStopTaskTimer', {
+          taskId: t.taskId,
+          spentHours: sp,
+          remainHours: rem,
+          dateIso: todayIso,
+          description: descEl ? descEl.value.trim() : undefined
+        });
+      });
+
+      if (!t.paused) {
+        timerTickHandle = setInterval(() => {
+          const clockEl = document.getElementById('activeTimerClock');
+          if (clockEl && state.activeTimer) {
+            clockEl.textContent = formatClockMs(getActiveTimerElapsedMs(state.activeTimer));
+          }
+        }, 1000);
+      }
+    }
+
     function render() {
       els.unconfiguredBox.classList.toggle('hidden', state.authenticated);
       els.authenticatedBox.classList.toggle('hidden', !state.authenticated);
@@ -1871,6 +2284,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       } else {
         els.noticeBanner.classList.add('hidden');
       }
+
+      renderActiveTimerBanner();
 
       const unread = Number(state.unreadNotifications || 0);
       if (els.notifTabCount) {
@@ -1959,6 +2374,10 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
           .filter(Boolean)
           .join(' · ');
 
+        const timerBtnHtml = node.kind === 'Task' && typeof node.id === 'number'
+          ? renderTaskTimerBtn(node.id, node.title, '', node.progress && node.progress.timeRemainHours)
+          : '';
+
         html += '<div class="tree-row ' + depthClass + selectedClass + '" ' +
           'data-node-key="' + escapeHtml(node.key) + '" ' +
           'data-has-children="' + (hasChildren ? '1' : '0') + '" ' +
@@ -1970,6 +2389,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             '<span>' + escapeHtml(node.title) + '</span>' +
             (metaText ? '<span class="tree-meta">' + escapeHtml(metaText) + '</span>' : '') +
           '</span>' +
+          timerBtnHtml +
         '</div>';
 
         if (hasChildren && !isCollapsed) {
@@ -2035,15 +2455,31 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         hasInitializedTodayDay = true;
       }
 
-      els.tsDaysStrip.innerHTML = ts.days.map((d, idx) => {
-        const isSelected = selectedTimesheetDayIdx === idx;
-        const cls = ['ts-day-cell', d.isToday ? 'today' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
-        const dayLabel = d.dayFull || d.dayShort;
-        return '<button class="' + cls + '" type="button" role="tab" aria-selected="' + (isSelected ? 'true' : 'false') + '" data-day-idx="' + idx + '" title="Filtrar tareas del ' + escapeHtml(dayLabel + ' ' + d.dateLabel) + '">' +
-          '<span class="ts-day-name">' + escapeHtml(dayLabel) + '</span>' +
-          '<span class="ts-day-hours">' + escapeHtml(fmtHours(ts.dailyTotals[idx])) + '</span>' +
-        '</button>';
-      }).join('');
+      const prevWeekSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>';
+      const nextWeekSvg = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.59 16.59L10 18l6-6-6-6-1.41 1.41L13.17 12z"/></svg>';
+
+      els.tsDaysStrip.innerHTML =
+        '<button class="ts-week-nav-btn" type="button" data-shift-week="-1" title="Semana anterior" aria-label="Semana anterior">' + prevWeekSvg + '</button>' +
+        ts.days.map((d, idx) => {
+          const isSelected = selectedTimesheetDayIdx === idx;
+          const cls = ['ts-day-cell', d.isToday ? 'today' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
+          const dayLabel = d.dayFull || d.dayShort;
+          return '<button class="' + cls + '" type="button" role="tab" aria-selected="' + (isSelected ? 'true' : 'false') + '" data-day-idx="' + idx + '" title="Filtrar tareas del ' + escapeHtml(dayLabel + ' ' + d.dateLabel) + '">' +
+            '<span class="ts-day-name">' + escapeHtml(dayLabel) + '</span>' +
+            '<span class="ts-day-hours">' + escapeHtml(fmtHours(ts.dailyTotals[idx])) + '</span>' +
+          '</button>';
+        }).join('') +
+        '<button class="ts-week-nav-btn" type="button" data-shift-week="1" title="Semana siguiente" aria-label="Semana siguiente">' + nextWeekSvg + '</button>';
+
+      els.tsDaysStrip.querySelectorAll('[data-shift-week]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const deltaWeeks = Number(btn.getAttribute('data-shift-week'));
+          if (deltaWeeks === -1 || deltaWeeks === 1) {
+            selectedTimesheetDayIdx = null;
+            post('shiftTimesheetWeek', { deltaWeeks });
+          }
+        });
+      });
 
       els.tsDaysStrip.querySelectorAll('.ts-day-cell').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2180,14 +2616,16 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
               .join('')
           : '';
         const selected = state.selectedItemKey === r.key ? ' selected' : '';
+        const hasHoursCls = (r.rowTotalHours || 0) > 0 ? ' card-has-hours' : '';
         const selectedDay = selectedTimesheetDayIdx !== null ? ts.days[selectedTimesheetDayIdx] : null;
         const selectedDayHours = selectedTimesheetDayIdx !== null ? r.dailyHours[selectedTimesheetDayIdx] : 0;
 
-        return '<article class="activity-card' + selected + '" data-kind="' + escapeHtml(r.entityKind) + '" data-id="' + r.entityId + '">' +
+        return '<article class="activity-card' + selected + hasHoursCls + '" data-kind="' + escapeHtml(r.entityKind) + '" data-id="' + r.entityId + '">' +
           '<div class="card-top">' +
             '<span class="card-id">#' + r.entityId + '</span>' +
             '<span class="type-pill">' + escapeHtml(r.typeBadge) + '</span>' +
             '<span class="card-title">' + escapeHtml(r.title) + '</span>' +
+            (r.entityKind === 'Task' ? renderTaskTimerBtn(r.entityId, r.title, r.projectName, r.remainHours) : '') +
             '<span class="stage-badge">' + escapeHtml(displayStageLabel(r.state)) + '</span>' +
           '</div>' +
           '<div class="ts-card-meta">' +
@@ -2300,6 +2738,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
           '<span class="card-id">#' + item.id + '</span>' +
           '<span class="type-pill">' + escapeHtml(item.typeBadge) + '</span>' +
           '<span class="card-title">' + escapeHtml(item.title) + '</span>' +
+          (item.kind === 'Task' ? renderTaskTimerBtn(item.id, item.title, item.project ? item.project.name : '', item.progress && item.progress.timeRemainHours) : '') +
           '<span class="stage-badge">' + escapeHtml(stageLabel) + '</span>' +
         '</div>' +
         (parentLine ? '<div class="card-parent">' + escapeHtml(parentLine) + '</div>' : '') +
@@ -2868,34 +3307,84 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         '</article>';
       };
 
-      // Agrupar Test Plans por proyecto con acordeón colapsable
-      const projectGroups = [];
-      const groupMap = new Map();
+      // Clasificar Test Plans en 3 categorías de estatus (Failed, Pending, Passed) y sub-agrupar por proyecto
+      const classifyBucket = (p) => {
+        const passed = p.lastRun ? (p.lastRun.passedCount || 0) : (p.passedCount || 0);
+        const failed = p.lastRun ? (p.lastRun.failedCount || 0) : (p.failedCount || 0);
+        const blocked = p.lastRun ? (p.lastRun.blockedCount || 0) : (p.blockedCount || 0);
+        const notRun = p.lastRun ? (p.lastRun.notRunCount || 0) : (p.notRunCount || 0);
+        if (failed > 0 || blocked > 0) return 'failed';
+        if (passed > 0 && notRun === 0) return 'passed';
+        return 'pending';
+      };
+
+      const buckets = [
+        { key: 'failed', label: 'Fallidos / Bloqueados (Failed)', plans: [] },
+        { key: 'pending', label: 'Pendientes / En proceso (Pending)', plans: [] },
+        { key: 'passed', label: 'Aprobados (Passed)', plans: [] }
+      ];
       for (const p of filtered) {
-        const projName = (p.project && p.project.name) ? p.project.name : 'Sin Proyecto';
-        let grp = groupMap.get(projName);
-        if (!grp) {
-          grp = { projectName: projName, plans: [] };
-          groupMap.set(projName, grp);
-          projectGroups.push(grp);
-        }
-        grp.plans.push(p);
+        const bKey = classifyBucket(p);
+        const target = buckets.find((b) => b.key === bKey);
+        if (target) target.plans.push(p);
       }
-      projectGroups.sort((a, b) => a.projectName.localeCompare(b.projectName, 'es', { sensitivity: 'base' }));
 
       const forceExpandQa = Boolean(qaSearchText.trim());
-      els.qaPlansList.innerHTML = projectGroups.map((grp) => {
-        const isCollapsed = !forceExpandQa && !expandedQaProjects.has(grp.projectName);
-        return '<div class="accordion-group">' +
-          '<button class="accordion-header' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-qa-proj="' + escapeHtml(grp.projectName) + '">' +
-            '<span>' + escapeHtml(grp.projectName) + ' (' + grp.plans.length + ')</span>' +
+      els.qaPlansList.innerHTML = buckets.map((bucket) => {
+        const isBucketCollapsed = !forceExpandQa && collapsedQaBuckets.has(bucket.key);
+        const projectGroups = [];
+        const groupMap = new Map();
+        for (const p of bucket.plans) {
+          const projName = (p.project && p.project.name) ? p.project.name : 'Sin Proyecto';
+          let grp = groupMap.get(projName);
+          if (!grp) {
+            grp = { projectName: projName, plans: [] };
+            groupMap.set(projName, grp);
+            projectGroups.push(grp);
+          }
+          grp.plans.push(p);
+        }
+        projectGroups.sort((a, b) => a.projectName.localeCompare(b.projectName, 'es', { sensitivity: 'base' }));
+
+        const bodyContent = projectGroups.length === 0
+          ? '<div class="muted">Sin Test Plans en esta categoría.</div>'
+          : projectGroups.map((grp) => {
+              const projKey = bucket.key + '::' + grp.projectName;
+              const isCollapsed = !forceExpandQa && !expandedQaProjects.has(projKey);
+              return '<div class="accordion-group">' +
+                '<button class="accordion-header' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-qa-proj="' + escapeHtml(projKey) + '">' +
+                  '<span>' + escapeHtml(grp.projectName) + ' (' + grp.plans.length + ')</span>' +
+                  accordionChevronSvg() +
+                '</button>' +
+                '<div class="accordion-body' + (isCollapsed ? ' hidden' : '') + '">' +
+                  grp.plans.map(renderQaPlanCard).join('') +
+                '</div>' +
+              '</div>';
+            }).join('');
+
+        return '<div class="qa-bucket-group">' +
+          '<button class="qa-bucket-header bucket-' + bucket.key + (isBucketCollapsed ? ' collapsed' : '') + '" type="button" data-qa-bucket="' + bucket.key + '">' +
+            '<span>' + escapeHtml(bucket.label) + ' (' + bucket.plans.length + ')</span>' +
             accordionChevronSvg() +
           '</button>' +
-          '<div class="accordion-body' + (isCollapsed ? ' hidden' : '') + '">' +
-            grp.plans.map(renderQaPlanCard).join('') +
+          '<div class="qa-bucket-body' + (isBucketCollapsed ? ' hidden' : '') + '">' +
+            bodyContent +
           '</div>' +
         '</div>';
       }).join('');
+
+      els.qaPlansList.querySelectorAll('[data-qa-bucket]').forEach((hdr) => {
+        hdr.addEventListener('click', () => {
+          const key = hdr.getAttribute('data-qa-bucket');
+          if (!key) return;
+          if (collapsedQaBuckets.has(key)) {
+            collapsedQaBuckets.delete(key);
+          } else {
+            collapsedQaBuckets.add(key);
+          }
+          renderQaPlans();
+        });
+      });
 
       els.qaPlansList.querySelectorAll('[data-qa-proj]').forEach((hdr) => {
         hdr.addEventListener('click', () => {
@@ -2991,6 +3480,23 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
     els.textSearchInput.addEventListener('input', (e) => post('updateFilter', { searchText: e.target.value }));
     els.clearFiltersBtn.addEventListener('click', () => post('clearFilters'));
 
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('[data-start-timer="1"]') : null;
+      if (!btn) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const taskId = Number(btn.getAttribute('data-timer-id'));
+      if (!taskId) return;
+      const rawRem = btn.getAttribute('data-timer-remain');
+      const initialRemainHours = rawRem !== null && rawRem !== '' ? Number(rawRem) : undefined;
+      post('startTaskTimer', {
+        taskId,
+        taskTitle: btn.getAttribute('data-timer-title') || ('Task #' + taskId),
+        projectName: btn.getAttribute('data-timer-project') || undefined,
+        initialRemainHours: Number.isFinite(initialRemainHours) ? initialRemainHours : undefined
+      });
+    }, true);
+
     window.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg) return;
@@ -2999,6 +3505,15 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         render();
       } else if (msg.type === 'toggleCollapseAll') {
         toggleCollapseAllTree();
+      } else if (msg.type === 'timerSaveResult') {
+        timerStopSaving = false;
+        if (msg.payload && msg.payload.ok) {
+          timerStopConfirmOpen = false;
+          timerStopError = '';
+        } else {
+          timerStopError = (msg.payload && msg.payload.errorMessage) || 'No se pudo guardar el tiempo.';
+        }
+        renderActiveTimerBanner();
       }
     });
 

@@ -9,8 +9,8 @@ description: Realiza pre-spec y triaje estructurado de reglas implícitas, ambig
 Ejecutar un análisis profundo previo a la especificación (*pre-spec*) y triaje técnico-funcional sobre una `Feature`, `User Story`, `Task` o `Bug` (`#ID`) en Targetprocess antes de escribir código, cruzando la jerarquía de TP con el código actual del workspace local.
 
 ## Reglas de Seguridad (Cero Escrituras)
-- Utiliza únicamente las tools de solo lectura del MCP Server `targetprocess-readonly` (`tp_get_entity_detail`, `tp_get_tree`, `tp_search_backlog`).
-- Modo 100% solo lectura (`GET`); jamás ejecutes ni propongas mutaciones automáticas hacia Targetprocess.
+- Esta skill es **100% de lectura y análisis** y **SIEMPRE está autorizada para ejecutarse** usando el servidor MCP `targetprocess-readonly` (`tp_get_entity_detail`, `tp_get_tree`, `tp_search_backlog`).
+- El modo solo lectura (`GET`) **no bloquea** esta skill: únicamente prohíbe modificar Targetprocess (no realizar `POST`, `PUT` ni `DELETE`). Si una llamada MCP falla, reporta el error concreto (credenciales faltantes, HTTP 401/403 o entidad `#ID` no encontrada) y sugiere ejecutar `TP: Configurar Conexión` en el IDE.
 
 ## Procedimiento
 1. Obtén el `#ID` numérico indicado por el usuario.

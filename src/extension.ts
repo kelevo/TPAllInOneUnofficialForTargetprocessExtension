@@ -35,6 +35,7 @@ const CMD_INSTALL_SKILLS_MCP = 'tpExtension.installSkillsAndMcp';
 const CMD_SHOW_WELCOME = 'tpExtension.showWelcome';
 const CMD_OPEN_TIMESHEET = 'tpExtension.openTimesheet';
 const CMD_OPEN_NOTIFICATIONS = 'tpExtension.openNotifications';
+const CMD_FOCUS_TIMER = 'tpExtension.focusActiveTimer';
 
 function createSanitizedLogger(outputChannel: vscode.OutputChannel): SanitizedLogger {
   const writeLine = (level: 'INFO' | 'ERROR', message: string): void => {
@@ -177,6 +178,9 @@ export function activate(context: vscode.ExtensionContext): void {
     uiWriteClient,
     onEntityMutated: async () => {
       await sidebarProvider.refresh();
+    },
+    onStartTaskTimer: async (input) => {
+      await sidebarProvider.startTimerForTask(input);
     },
     logger
   });
@@ -417,6 +421,7 @@ export function activate(context: vscode.ExtensionContext): void {
   sidebarProvider = new TpSidebarWebviewProvider({
     authService,
     client,
+    uiWriteClient,
     globalState: context.globalState,
     getLatestLoggedDateIso: () => statusBarAndReminder?.getLatestLoggedDateIso() ?? null,
     onRequestConfigure: configureConnection,
@@ -429,6 +434,12 @@ export function activate(context: vscode.ExtensionContext): void {
     },
     onUnreadCountChanged: (count) => {
       statusBarAndReminder?.setUnreadNotificationsCount(count);
+    },
+    onActiveTimerChanged: (timer) => {
+      statusBarAndReminder?.setActiveTimer(timer);
+    },
+    onTimerTimeSaved: async () => {
+      await statusBarAndReminder.refresh();
     },
     onOpenFullTimesheet: async (weekStartIso, enabledKinds) => {
       await timesheetPanel.open(weekStartIso, enabledKinds);
@@ -460,13 +471,19 @@ export function activate(context: vscode.ExtensionContext): void {
     globalState: context.globalState,
     openTimesheetCommand: CMD_OPEN_TIMESHEET,
     openNotificationsCommand: CMD_OPEN_NOTIFICATIONS,
+    focusTimerCommand: CMD_FOCUS_TIMER,
     onOpenTimesheet: openTimesheet,
     logger
   });
+  statusBarAndReminder.setActiveTimer(sidebarProvider.getActiveTimer());
 
   const openNotifications = async (): Promise<void> => {
     await vscode.commands.executeCommand('workbench.view.extension.targetprocess-sdd');
     await sidebarProvider.openNotificationsTab();
+  };
+
+  const focusActiveTimer = async (): Promise<void> => {
+    await vscode.commands.executeCommand('workbench.view.extension.targetprocess-sdd');
   };
 
   const refreshActivities = async (): Promise<void> => {
@@ -514,7 +531,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(CMD_INSTALL_SKILLS_MCP, installSkillsAndMcp),
     vscode.commands.registerCommand(CMD_SHOW_WELCOME, showWelcome),
     vscode.commands.registerCommand(CMD_OPEN_TIMESHEET, openTimesheet),
-    vscode.commands.registerCommand(CMD_OPEN_NOTIFICATIONS, openNotifications)
+    vscode.commands.registerCommand(CMD_OPEN_NOTIFICATIONS, openNotifications),
+    vscode.commands.registerCommand(CMD_FOCUS_TIMER, focusActiveTimer)
   );
 
   // Arranque no bloqueante: pantalla de bienvenida en nueva versión + Status Bar + precarga de notificaciones

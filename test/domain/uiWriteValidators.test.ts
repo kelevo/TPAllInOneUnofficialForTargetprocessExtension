@@ -31,6 +31,16 @@ describe('uiWriteValidators', () => {
       description: 'Pruebas unitarias'
     });
 
+    const featureTime = validateAddTimeInput({
+      entityId: 142120,
+      entityType: 'Feature',
+      dateIso: '2026-12-09',
+      spentHours: 3,
+      remainHours: 5
+    });
+    expect(featureTime.entityType).toBe('Feature');
+    expect(featureTime.remainHours).toBe(5);
+
     expect(() =>
       validateAddTimeInput({ entityId: 142234, dateIso: '2026-11-26', spentHours: 0 })
     ).toThrow(TpValidationError);

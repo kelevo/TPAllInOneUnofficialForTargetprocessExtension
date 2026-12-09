@@ -117,6 +117,63 @@ export function normalizeTestCaseStatus(raw: unknown): TpTestCaseRunStatus {
   return 'Unknown';
 }
 
+export type QaTestPlanBucket = 'failed' | 'pending' | 'passed';
+
+export interface QaTestPlanBucketGroup {
+  readonly bucket: QaTestPlanBucket;
+  readonly label: string;
+  readonly plans: readonly TpTestPlanSummary[];
+}
+
+/**
+ * Clasifica un Test Plan en una de las 3 categorías visuales:
+ * - `failed`: contiene casos fallidos o bloqueados.
+ * - `passed`: tiene al menos 1 caso aprobado y 0 fallidos, 0 bloqueados y 0 pendientes.
+ * - `pending`: cualquier otro plan (pendientes, en pausa o sin ejecuciones aún).
+ */
+export function classifyTestPlanBucket(plan: TpTestPlanSummary): QaTestPlanBucket {
+  const passed = plan.lastRun ? plan.lastRun.passedCount : plan.passedCount;
+  const failed = plan.lastRun ? plan.lastRun.failedCount : plan.failedCount;
+  const blocked = plan.lastRun ? plan.lastRun.blockedCount : plan.blockedCount;
+  const notRun = plan.lastRun ? plan.lastRun.notRunCount : plan.notRunCount;
+
+  if (failed > 0 || blocked > 0) {
+    return 'failed';
+  }
+  if (passed > 0 && notRun === 0) {
+    return 'passed';
+  }
+  return 'pending';
+}
+
+/**
+ * Agrupa los Test Plans en las 3 secciones fijas: Fallidos/Bloqueados, Pendientes y Aprobados.
+ */
+export function groupTestPlansByBucket(
+  plans: readonly TpTestPlanSummary[]
+): readonly QaTestPlanBucketGroup[] {
+  const failed: TpTestPlanSummary[] = [];
+  const pending: TpTestPlanSummary[] = [];
+  const passed: TpTestPlanSummary[] = [];
+
+  for (const plan of plans) {
+    const bucket = classifyTestPlanBucket(plan);
+    if (bucket === 'failed') {
+      failed.push(plan);
+    } else if (bucket === 'passed') {
+      passed.push(plan);
+    } else {
+      pending.push(plan);
+    }
+  }
+
+  return [
+    { bucket: 'failed', label: 'Fallidos / Bloqueados (Failed)', plans: failed },
+    { bucket: 'pending', label: 'Pendientes / En proceso (Pending)', plans: pending },
+    { bucket: 'passed', label: 'Aprobados (Passed)', plans: passed }
+  ];
+}
+
 /**
  * Calcula métricas agregadas puras de Pruebas QA para el Dashboard (cero `vscode`).
  */

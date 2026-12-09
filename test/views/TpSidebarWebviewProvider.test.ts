@@ -262,4 +262,71 @@ describe('TpSidebarWebviewProvider', () => {
     expect(onUnreadCountChanged).toHaveBeenCalledWith(1);
     expect(vscodeMocks.showInformationMessage).toHaveBeenCalledTimes(1);
   });
+
+  it('inicia, pausa, persiste en globalState y guarda horas confirmadas del cronómetro sin exponer secretos', async () => {
+    const globalMap = new Map<string, unknown>();
+    const globalState: GlobalStatePort = {
+      get: <T>(k: string) => globalMap.get(k) as T | undefined,
+      update: async (k, v) => {
+        globalMap.set(k, v);
+      }
+    };
+    const createTimeEntry = vi.fn(async () => ({
+      id: 777,
+      spentHours: 1.5,
+      remainHours: 2,
+      dateIso: '2026-12-09'
+    }));
+    const onActiveTimerChanged = vi.fn();
+    const onTimerTimeSaved = vi.fn(async () => undefined);
+    const client = {
+      validateConnection: vi.fn(async () => ({ id: 42, fullName: 'Patrick J. Hernandez' })),
+      getUserAvatarDataUri: vi.fn(async () => undefined),
+      getUserTimeEntries: vi.fn(async () => []),
+      getViewActivities: vi.fn(async () => [])
+    } as unknown as TargetprocessClient;
+
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth('super-secret-timer-key'),
+      client,
+      uiWriteClient: { createTimeEntry } as never,
+      globalState,
+      onActiveTimerChanged,
+      onTimerTimeSaved,
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu: vi.fn(async () => undefined),
+      onSelectActivity: vi.fn(async () => undefined)
+    });
+
+    await provider.handleMessage({
+      type: 'startTaskTimer',
+      payload: {
+        taskId: 161591,
+        taskTitle: 'T-F05-01-06 Ajustar matriz',
+        initialRemainHours: 5
+      }
+    });
+
+    expect(provider.getActiveTimer()?.taskId).toBe(161591);
+    expect(onActiveTimerChanged).toHaveBeenCalled();
+    expect(JSON.stringify(globalMap.get('tp.activeTaskTimer.v1'))).not.toContain('super-secret-timer-key');
+
+    await provider.handleMessage({ type: 'pauseTaskTimer' });
+    expect(provider.getActiveTimer()?.paused).toBe(true);
+
+    await provider.handleMessage({
+      type: 'confirmStopTaskTimer',
+      payload: {
+        taskId: 161591,
+        spentHours: 1.5,
+        remainHours: 2,
+        dateIso: '2026-12-09',
+        description: 'Implementación final'
+      }
+    });
+
+    expect(createTimeEntry).toHaveBeenCalledTimes(1);
+    expect(provider.getActiveTimer()).toBeNull();
+    expect(onTimerTimeSaved).toHaveBeenCalledTimes(1);
+  });
 });

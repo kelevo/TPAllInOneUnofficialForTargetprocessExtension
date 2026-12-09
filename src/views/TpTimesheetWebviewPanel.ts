@@ -138,7 +138,9 @@ export class TpTimesheetWebviewPanel implements vscode.Disposable {
       ]);
 
       this.rawTimeEntries = entries;
-      this.assignedItems = assigned;
+      this.assignedItems = assigned.filter((item) =>
+        item.assignees.some((assignee) => assignee.id === user.id)
+      );
     } catch (error) {
       const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
       this.errorMessage = `No se pudo cargar la Hoja de tiempos: ${sanitized}`;

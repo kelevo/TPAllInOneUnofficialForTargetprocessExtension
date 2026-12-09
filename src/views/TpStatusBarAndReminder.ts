@@ -7,6 +7,11 @@ import {
   shouldTriggerDailyReminder,
   toLocalDateIso
 } from '../domain/timesheetStatusTracker';
+import {
+  ActiveTaskTimerState,
+  formatTimerClock,
+  getElapsedMs
+} from '../domain/taskTimer';
 
 export const DAILY_REMINDER_STATE_KEY = 'tpExtension.lastDailyReminderDate';
 
@@ -16,6 +21,7 @@ export interface TpStatusBarAndReminderDeps {
   readonly globalState: GlobalStatePort;
   readonly openTimesheetCommand: string;
   readonly openNotificationsCommand?: string;
+  readonly focusTimerCommand?: string;
   readonly onOpenTimesheet: () => Promise<void> | void;
   readonly logger?: SanitizedLogger;
   readonly nowProvider?: () => Date;
@@ -30,8 +36,11 @@ export interface TpStatusBarAndReminderDeps {
 export class TpStatusBarAndReminder implements vscode.Disposable {
   private readonly statusBarItem: vscode.StatusBarItem;
   private readonly notificationsBarItem: vscode.StatusBarItem;
+  private readonly activeTimerBarItem: vscode.StatusBarItem;
   private latestLoggedDateIso: string | null = null;
   private unreadNotificationCount = 0;
+  private activeTimerState: ActiveTaskTimerState | null = null;
+  private activeTimerInterval: NodeJS.Timeout | undefined;
   private isConfigured = false;
   private timer: NodeJS.Timeout | undefined;
   private reminderInFlight = false;
@@ -46,6 +55,46 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
     this.notificationsBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 99);
     this.notificationsBarItem.command = deps.openNotificationsCommand ?? deps.openTimesheetCommand;
     this.notificationsBarItem.hide();
+
+    this.activeTimerBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 98);
+    this.activeTimerBarItem.command = deps.focusTimerCommand ?? deps.openTimesheetCommand;
+    this.activeTimerBarItem.hide();
+  }
+
+  public setActiveTimer(state: ActiveTaskTimerState | null): void {
+    this.activeTimerState = state;
+    if (this.activeTimerInterval) {
+      clearInterval(this.activeTimerInterval);
+      this.activeTimerInterval = undefined;
+    }
+
+    if (!state) {
+      this.activeTimerBarItem.text = '';
+      this.activeTimerBarItem.hide();
+      return;
+    }
+
+    const renderClock = (): void => {
+      if (!this.activeTimerState) {
+        return;
+      }
+      const nowMs = this.deps.nowProvider ? this.deps.nowProvider().getTime() : Date.now();
+      const clock = formatTimerClock(getElapsedMs(this.activeTimerState, nowMs));
+      const suffix = this.activeTimerState.paused ? ' (Pausado)' : '';
+      this.activeTimerBarItem.text = `$(watch) #${this.activeTimerState.taskId} ${clock}${suffix}`;
+      this.activeTimerBarItem.tooltip = `Cronómetro activo: #${this.activeTimerState.taskId} ${this.activeTimerState.taskTitle}. Haz clic para pausar o detener y guardar.`;
+    };
+
+    renderClock();
+    this.activeTimerBarItem.show();
+
+    if (!state.paused) {
+      this.activeTimerInterval = setInterval(renderClock, 1000);
+    }
+  }
+
+  public getActiveTimerText(): string {
+    return this.activeTimerBarItem.text;
   }
 
   public setUnreadNotificationsCount(count: number): void {
@@ -171,7 +220,12 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
       clearInterval(this.timer);
       this.timer = undefined;
     }
+    if (this.activeTimerInterval) {
+      clearInterval(this.activeTimerInterval);
+      this.activeTimerInterval = undefined;
+    }
     this.statusBarItem.dispose();
     this.notificationsBarItem.dispose();
+    this.activeTimerBarItem.dispose();
   }
 }

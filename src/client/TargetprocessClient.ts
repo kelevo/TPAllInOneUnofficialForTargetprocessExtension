@@ -1515,14 +1515,14 @@ export class TargetprocessClient {
   }
 
   /**
-   * Resuelve el tipo concreto (`Feature`, `UserStory`, `Task` o `Bug`) de una entidad por su `#ID`
-   * mediante `GET /api/v1/Assignables`.
+   * Resuelve el tipo concreto (`Feature`, `UserStory`, `Task`, `Bug` o `Project`) de una entidad por su `#ID`
+   * mediante `GET /api/v1/Assignables` y fallback a `GET /api/v1/Projects`.
    */
   public async resolveEntityKindById(
     instanceUrl: string,
     apiKey: string,
     entityId: number
-  ): Promise<TpActivityKind> {
+  ): Promise<TpDetailEntityKind> {
     const baseUrl = validateHttpsInstanceUrl(instanceUrl);
     const token = validateApiKey(apiKey);
     const items = await this.fetchCollection<{
@@ -1540,8 +1540,20 @@ export class TargetprocessClient {
       return rawType;
     }
 
+    const projects = await this.fetchCollection<{ Id?: number }>(
+      baseUrl,
+      '/api/v1/Projects',
+      `(Id eq ${entityId})`,
+      '[Id]',
+      token,
+      1
+    );
+    if (projects.length > 0 && projects[0]?.Id === entityId) {
+      return 'Project';
+    }
+
     throw new TpNetworkError(
-      `No se encontró una entidad Feature, UserStory, Task o Bug con ID #${entityId}.`,
+      `No se encontró una entidad Project, Feature, UserStory, Task o Bug con ID #${entityId}.`,
       404
     );
   }

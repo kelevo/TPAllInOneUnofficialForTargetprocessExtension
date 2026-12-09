@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import * as vscode from 'vscode';
 import { GlobalStatePort, SecretAuthService } from '../auth/SecretAuthService';
 import { SanitizedLogger, TargetprocessClient } from '../client/TargetprocessClient';
+import { TargetprocessUiWriteClient } from '../client/TargetprocessUiWriteClient';
 import { buildDashboardMetrics, DashboardMetrics } from '../domain/dashboardMetrics';
 import { sanitizeErrorMessage } from '../domain/errorSanitizer';
 import { buildWorkHierarchy } from '../domain/hierarchyBuilder';
@@ -15,6 +16,14 @@ import {
   SmartNotificationItem
 } from '../domain/smartNotifications';
 import {
+  ActiveTaskTimerState,
+  parsePersistedTaskTimer,
+  pauseTaskTimer,
+  resumeTaskTimer,
+  startTaskTimer,
+  StartTaskTimerInput
+} from '../domain/taskTimer';
+import {
   buildWeeklyTimesheet,
   dateInputToWeekMondayIso,
   getTodayIso,
@@ -26,6 +35,7 @@ import {
   WeeklyTimesheetModel
 } from '../domain/timesheetBuilder';
 import { filterWorkTree } from '../domain/treeFilter';
+import { validateAddTimeInput } from '../domain/uiWriteValidators';
 import {
   TpActivityItem,
   TpDetailEntityKind,
@@ -44,6 +54,7 @@ export type SidebarMainTab =
   | 'DASHBOARD';
 
 export const READ_NOTIFICATIONS_STATE_KEY = 'tpExtension.readNotificationIds';
+export const ACTIVE_TASK_TIMER_STATE_KEY = 'tp.activeTaskTimer.v1';
 
 export const SIDEBAR_NESTED_VIEWS: readonly TpViewDefinition[] = [
   {
@@ -92,6 +103,7 @@ export const SIDEBAR_NESTED_VIEWS: readonly TpViewDefinition[] = [
 export interface SidebarDependencies {
   readonly authService: SecretAuthService;
   readonly client: TargetprocessClient;
+  readonly uiWriteClient?: TargetprocessUiWriteClient;
   readonly globalState?: GlobalStatePort;
   readonly getLatestLoggedDateIso?: () => string | null;
   readonly onRequestConfigure: () => Promise<void>;
@@ -99,6 +111,8 @@ export interface SidebarDependencies {
   readonly onSelectActivity: (kind: TpDetailEntityKind, id: number) => Promise<void>;
   readonly onSelectTestCase?: (id: number) => Promise<void>;
   readonly onUnreadCountChanged?: (count: number) => void;
+  readonly onActiveTimerChanged?: (timer: ActiveTaskTimerState | null) => void;
+  readonly onTimerTimeSaved?: () => Promise<void>;
   readonly onOpenFullTimesheet?: (
     weekStartIso: string,
     enabledKinds: readonly TpTimesheetEntityKind[]
@@ -130,6 +144,28 @@ export type SidebarMessage =
   | {
       readonly type: 'loadTestPlanDetails';
       readonly payload: { readonly testPlanId: number; readonly lastRunId?: number };
+    }
+  | {
+      readonly type: 'startTaskTimer';
+      readonly payload: {
+        readonly taskId: number;
+        readonly taskTitle: string;
+        readonly projectName?: string;
+        readonly initialRemainHours?: number;
+      };
+    }
+  | { readonly type: 'pauseTaskTimer' }
+  | { readonly type: 'resumeTaskTimer' }
+  | { readonly type: 'discardTaskTimer' }
+  | {
+      readonly type: 'confirmStopTaskTimer';
+      readonly payload: {
+        readonly taskId: number;
+        readonly spentHours: number;
+        readonly remainHours?: number;
+        readonly dateIso?: string;
+        readonly description?: string;
+      };
     };
 
 export interface SidebarStatePayload {
@@ -161,6 +197,7 @@ export interface SidebarStatePayload {
   readonly dashboard: DashboardMetrics;
   readonly qaTestPlans: readonly TpTestPlanSummary[];
   readonly qaLoaded: boolean;
+  readonly activeTimer: ActiveTaskTimerState | null;
 }
 
 /**
@@ -202,9 +239,122 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
     ...(SIDEBAR_NESTED_VIEWS[0].presetFilter ?? {})
   };
   private selectedItemKey: string | null = null;
+  private activeTimer: ActiveTaskTimerState | null = null;
+  private timerSaveInFlight = false;
 
   public constructor(deps: SidebarDependencies) {
     this.deps = deps;
+    this.activeTimer = parsePersistedTaskTimer(
+      this.deps.globalState?.get<unknown>(ACTIVE_TASK_TIMER_STATE_KEY)
+    );
+  }
+
+  public getActiveTimer(): ActiveTaskTimerState | null {
+    return this.activeTimer;
+  }
+
+  public async startTimerForTask(input: StartTaskTimerInput): Promise<void> {
+    if (this.activeTimer && this.activeTimer.taskId !== input.taskId) {
+      const choice = await vscode.window.showWarningMessage(
+        `Ya tienes un cronómetro activo en la Task #${this.activeTimer.taskId} ("${this.activeTimer.taskTitle}"). ¿Deseas cambiar a la Task #${input.taskId}?`,
+        { modal: true },
+        'Cambiar de tarea'
+      );
+      if (choice !== 'Cambiar de tarea') {
+        return;
+      }
+    }
+
+    if (this.activeTimer && this.activeTimer.taskId === input.taskId) {
+      if (this.activeTimer.paused) {
+        this.activeTimer = resumeTaskTimer(this.activeTimer);
+        await this.persistActiveTimer();
+      }
+      this.pushState();
+      return;
+    }
+
+    this.activeTimer = startTaskTimer(input);
+    await this.persistActiveTimer();
+    this.pushState();
+  }
+
+  private async persistActiveTimer(): Promise<void> {
+    await this.deps.globalState?.update(ACTIVE_TASK_TIMER_STATE_KEY, this.activeTimer);
+    this.deps.onActiveTimerChanged?.(this.activeTimer);
+  }
+
+  private async handleConfirmStopTaskTimer(payload: {
+    readonly taskId: number;
+    readonly spentHours: number;
+    readonly remainHours?: number;
+    readonly dateIso?: string;
+    readonly description?: string;
+  }): Promise<void> {
+    if (this.timerSaveInFlight) {
+      return;
+    }
+    if (!this.deps.uiWriteClient) {
+      void this.view?.webview.postMessage({
+        type: 'timerSaveResult',
+        payload: {
+          ok: false,
+          errorMessage: 'El cliente de registro de horas no está disponible.'
+        }
+      });
+      return;
+    }
+    const credentials = await this.deps.authService.getCredentials();
+    if (!credentials) {
+      void this.view?.webview.postMessage({
+        type: 'timerSaveResult',
+        payload: {
+          ok: false,
+          errorMessage: 'No hay credenciales configuradas para registrar horas.'
+        }
+      });
+      return;
+    }
+
+    this.timerSaveInFlight = true;
+    try {
+      const user =
+        this.user ??
+        (await this.deps.client.validateConnection(credentials.instanceUrl, credentials.apiKey));
+      this.user = user;
+
+      const validated = validateAddTimeInput({
+        entityId: payload.taskId,
+        entityType: 'Task',
+        dateIso: payload.dateIso?.trim() || getTodayIso(),
+        spentHours: payload.spentHours,
+        remainHours: payload.remainHours,
+        description: payload.description
+      });
+      await this.deps.uiWriteClient.createTimeEntry(
+        credentials.instanceUrl,
+        credentials.apiKey,
+        user.id,
+        validated
+      );
+      this.activeTimer = null;
+      await this.persistActiveTimer();
+      void this.view?.webview.postMessage({
+        type: 'timerSaveResult',
+        payload: { ok: true }
+      });
+      await this.deps.onTimerTimeSaved?.();
+      await this.loadTimesheetTab();
+    } catch (error) {
+      const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
+      this.deps.logger?.error(`Error al guardar horas del cronómetro en #${payload.taskId}: ${sanitized}`);
+      void this.view?.webview.postMessage({
+        type: 'timerSaveResult',
+        payload: { ok: false, errorMessage: sanitized }
+      });
+    } finally {
+      this.timerSaveInFlight = false;
+    }
   }
 
   public resolveWebviewView(webviewView: vscode.WebviewView): void {
@@ -456,6 +606,42 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
           await this.loadTestPlanDetails(message.payload.testPlanId, message.payload.lastRunId);
         }
         return;
+
+      case 'startTaskTimer':
+        if (typeof message.payload?.taskId === 'number' && message.payload.taskId > 0) {
+          await this.startTimerForTask(message.payload);
+        }
+        return;
+
+      case 'pauseTaskTimer':
+        if (this.activeTimer && !this.activeTimer.paused) {
+          this.activeTimer = pauseTaskTimer(this.activeTimer);
+          await this.persistActiveTimer();
+          this.pushState();
+        }
+        return;
+
+      case 'resumeTaskTimer':
+        if (this.activeTimer && this.activeTimer.paused) {
+          this.activeTimer = resumeTaskTimer(this.activeTimer);
+          await this.persistActiveTimer();
+          this.pushState();
+        }
+        return;
+
+      case 'discardTaskTimer':
+        if (this.activeTimer) {
+          this.activeTimer = null;
+          await this.persistActiveTimer();
+          this.pushState();
+        }
+        return;
+
+      case 'confirmStopTaskTimer':
+        if (typeof message.payload?.taskId === 'number') {
+          await this.handleConfirmStopTaskTimer(message.payload);
+        }
+        return;
     }
   }
 
@@ -562,7 +748,8 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       unreadNotifications,
       dashboard,
       qaTestPlans: this.qaTestPlans,
-      qaLoaded: this.qaLoaded
+      qaLoaded: this.qaLoaded,
+      activeTimer: this.activeTimer
     };
   }
 
@@ -663,7 +850,9 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       ]);
 
       this.timesheetEntries = entries;
-      this.timesheetAssignedItems = assigned;
+      this.timesheetAssignedItems = assigned.filter((item) =>
+        item.assignees.some((assignee) => assignee.id === user.id)
+      );
       this.timesheetLoaded = true;
     } catch (error) {
       const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);

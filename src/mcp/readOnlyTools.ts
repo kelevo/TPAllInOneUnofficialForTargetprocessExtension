@@ -87,12 +87,22 @@ function formatTreeNodesAsMarkdown(nodes: readonly TpWorkNode[], depth = 0): str
 
 function buildErrorResult(error: unknown, secretToRedact?: string) {
   const sanitized = sanitizeErrorMessage(error, secretToRedact ? [secretToRedact] : []);
+  const lower = sanitized.toLowerCase();
+  let detail = sanitized;
+  if (lower.includes('api_key') || lower.includes('credencial') || lower.includes('no puede estar vací')) {
+    detail = `Faltan credenciales de Targetprocess: ejecuta "TP: Configurar Conexión" en el IDE. (${sanitized})`;
+  } else if (lower.includes('http 401') || lower.includes('http 403')) {
+    detail = `Acceso denegado por Targetprocess (HTTP 401/403). Verifica tu API_KEY y permisos sobre la entidad. (${sanitized})`;
+  } else if (lower.includes('http 404') || lower.includes('no se encontró')) {
+    detail = `Entidad no encontrada en Targetprocess. Verifica el #ID o tus permisos de visibilidad. (${sanitized})`;
+  }
+
   return {
     isError: true,
     content: [
       {
         type: 'text' as const,
-        text: `Error al consultar Targetprocess (solo lectura): ${sanitized}`
+        text: `Error al consultar Targetprocess: ${detail}`
       }
     ]
   };
@@ -184,11 +194,19 @@ export function registerReadOnlyMcpTools(
     {
       title: 'Obtener detalle de entidad en Markdown (Solo lectura)',
       description:
-        'Consulta vía GET el detalle completo de un Feature, UserStory, Task o Bug por su #ID, convirtiendo automáticamente la descripción y comentarios HTML a Markdown limpio y sanitizado.',
+        'Consulta vía GET el detalle completo de un Project, Feature, UserStory, Task o Bug por su #ID (acepta número o "#ID"), convirtiendo automáticamente la descripción y comentarios HTML a Markdown limpio y sanitizado.',
       inputSchema: {
-        id: z.number().int().positive().describe('ID numérico de la entidad en Targetprocess (sin #).'),
+        id: z
+          .union([
+            z.number().int().positive(),
+            z
+              .string()
+              .trim()
+              .regex(/^#?\d+$/, 'Debe ser un ID numérico positivo (ej. 142121 o "#142121").')
+          ])
+          .describe('ID de la entidad en Targetprocess (número o cadena "#ID").'),
         kind: z
-          .enum(['Feature', 'UserStory', 'Task', 'Bug'])
+          .enum(['Project', 'Feature', 'UserStory', 'Task', 'Bug'])
           .optional()
           .describe('Tipo de entidad opcional; si se omite se resuelve automáticamente vía GET.')
       },
@@ -197,15 +215,20 @@ export function registerReadOnlyMcpTools(
     async ({ id, kind }) => {
       let apiKey: string | undefined;
       try {
+        const numericId =
+          typeof id === 'number' ? id : Number.parseInt(String(id).trim().replace(/^#/, ''), 10);
+        if (!Number.isInteger(numericId) || numericId <= 0) {
+          throw new Error('El ID de la entidad debe ser un entero positivo.');
+        }
         const creds = await resolveValidatedCredentials(getCredentials);
         apiKey = creds.apiKey;
         const resolvedKind =
-          kind ?? (await client.resolveEntityKindById(creds.baseUrl, creds.apiKey, id));
+          kind ?? (await client.resolveEntityKindById(creds.baseUrl, creds.apiKey, numericId));
         const detail = await client.getActivityDetail(
           creds.baseUrl,
           creds.apiKey,
           resolvedKind,
-          id
+          numericId
         );
         return {
           content: [

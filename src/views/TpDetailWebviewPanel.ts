@@ -11,6 +11,7 @@ import {
   synthesizeCustomFieldFallback,
   synthesizeExecutiveCommentFallback
 } from '../domain/executiveCommentSynthesizer';
+import { StartTaskTimerInput } from '../domain/taskTimer';
 import {
   AllowedWriteEntityType,
   assertSingleEntityTarget,
@@ -25,6 +26,7 @@ export interface DetailPanelDependencies {
   readonly client: TargetprocessClient;
   readonly uiWriteClient?: TargetprocessUiWriteClient;
   readonly onEntityMutated?: () => Promise<void> | void;
+  readonly onStartTaskTimer?: (input: StartTaskTimerInput) => Promise<void> | void;
   readonly logger?: SanitizedLogger;
 }
 
@@ -215,6 +217,10 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
             remainHours?: number | string;
             dateIso?: string;
             description?: string;
+            taskId?: number;
+            taskTitle?: string;
+            projectName?: string;
+            initialRemainHours?: number;
           };
         }) => {
           if (msg?.type === 'close') {
@@ -274,6 +280,13 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
           ) {
             void this.handleSubmitDetailTimeEntry({
               entityId: msg.payload.entityId,
+              entityType:
+                msg.payload.entityType === 'Task' ||
+                msg.payload.entityType === 'UserStory' ||
+                msg.payload.entityType === 'Bug' ||
+                msg.payload.entityType === 'Feature'
+                  ? msg.payload.entityType
+                  : undefined,
               spentHours: Number(msg.payload.spentHours),
               remainHours:
                 msg.payload.remainHours !== undefined && msg.payload.remainHours !== ''
@@ -282,6 +295,22 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
               dateIso: String(msg.payload.dateIso ?? ''),
               description:
                 typeof msg.payload.description === 'string' ? msg.payload.description : undefined
+            });
+          } else if (
+            msg?.type === 'startTaskTimer' &&
+            typeof msg.payload?.taskId === 'number' &&
+            msg.payload.taskId > 0
+          ) {
+            void this.deps.onStartTaskTimer?.({
+              taskId: msg.payload.taskId,
+              taskTitle: String(msg.payload.taskTitle ?? `Task #${msg.payload.taskId}`),
+              projectName:
+                typeof msg.payload.projectName === 'string' ? msg.payload.projectName : undefined,
+              initialRemainHours:
+                typeof msg.payload.initialRemainHours === 'number' &&
+                Number.isFinite(msg.payload.initialRemainHours)
+                  ? msg.payload.initialRemainHours
+                  : undefined
             });
           } else if (msg?.type === 'generateExecutiveComment') {
             void this.handleGenerateExecutiveComment();
@@ -378,6 +407,7 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
 
   private async handleSubmitDetailTimeEntry(payload: {
     readonly entityId: number;
+    readonly entityType?: AllowedWriteEntityType;
     readonly spentHours: number;
     readonly remainHours?: number;
     readonly dateIso: string;
@@ -404,9 +434,18 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
         return;
       }
       try {
-        const validId = assertSingleEntityTarget(payload.entityId, 'Task');
-        if (!this.state.detail || this.state.detail.id !== validId || this.state.detail.kind !== 'Task') {
-          throw new Error(`La tarea destino #${validId} no coincide con el detalle abierto.`);
+        const currentKind = this.state.detail?.kind;
+        const targetKind: AllowedWriteEntityType =
+          payload.entityType ??
+          (currentKind === 'Task' ||
+          currentKind === 'UserStory' ||
+          currentKind === 'Bug' ||
+          currentKind === 'Feature'
+            ? currentKind
+            : 'Task');
+        const validId = assertSingleEntityTarget(payload.entityId, targetKind);
+        if (!this.state.detail || this.state.detail.id !== validId || this.state.detail.kind !== targetKind) {
+          throw new Error(`La entidad destino #${validId} no coincide con el detalle abierto.`);
         }
         const user = await this.deps.client.validateConnection(
           credentials.instanceUrl,
@@ -418,7 +457,7 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
           user.id,
           {
             entityId: validId,
-            entityType: 'Task',
+            entityType: targetKind,
             dateIso: payload.dateIso,
             spentHours: payload.spentHours,
             remainHours: payload.remainHours,
@@ -429,11 +468,11 @@ export class TpDetailWebviewPanel implements vscode.Disposable {
           type: 'detailTimeResult',
           payload: { ok: true }
         });
-        await this.showActivity('Task', validId);
+        await this.showActivity(targetKind, validId);
         await this.deps.onEntityMutated?.();
       } catch (error) {
         const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);
-        this.deps.logger?.error(`Error al registrar horas en Task #${payload.entityId}: ${sanitized}`);
+        this.deps.logger?.error(`Error al registrar horas en #${payload.entityId}: ${sanitized}`);
         void this.panel?.webview.postMessage({
           type: 'detailTimeResult',
           payload: { ok: false, errorMessage: sanitized }

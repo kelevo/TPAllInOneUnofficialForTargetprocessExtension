@@ -381,6 +381,18 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       background: var(--tp-hover);
     }
 
+    tbody tr.row-has-hours {
+      background: color-mix(in srgb, var(--vscode-charts-green, var(--tp-accent)) 12%, transparent);
+    }
+
+    tbody tr.row-has-hours td:first-child {
+      box-shadow: inset 3px 0 0 var(--vscode-charts-green, var(--tp-accent));
+    }
+
+    tbody tr.row-has-hours:hover {
+      background: color-mix(in srgb, var(--vscode-charts-green, var(--tp-accent)) 18%, transparent);
+    }
+
     .day-head-date {
       display: block;
       font-size: 11px;
@@ -991,7 +1003,8 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
               '</td>';
             }).join('');
 
-            return '<tr>' +
+            const rowCls = (r.rowTotalHours || 0) > 0 ? ' class="row-has-hours"' : '';
+            return '<tr' + rowCls + '>' +
               '<td><span class="type-badge">' + escapeHtml(r.typeBadge) + '</span></td>' +
               '<td>' +
                 '<button class="activity-link" type="button" data-open-kind="' + escapeHtml(r.entityKind) + '" data-open-id="' + r.entityId + '">#' + r.entityId + ' ' + escapeHtml(r.title) + '</button>' +
