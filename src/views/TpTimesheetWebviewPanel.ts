@@ -129,7 +129,7 @@ export class TpTimesheetWebviewPanel implements vscode.Disposable {
             name: 'Asignadas',
             isFavorite: false,
             isRemoteFavorite: false,
-            entityTypes: ['Task', 'UserStory', 'Bug'],
+            entityTypes: ['Task', 'Bug', 'UserStory', 'Feature'],
             source: 'fallback-virtual',
             presetFilter: { userId: 'ME' }
           },
@@ -138,10 +138,8 @@ export class TpTimesheetWebviewPanel implements vscode.Disposable {
       ]);
 
       this.rawTimeEntries = entries;
-      this.assignedItems = assigned.filter(
-        (item) =>
-          item.assignees.length === 0 ||
-          item.assignees.some((assignee) => assignee.id === user.id)
+      this.assignedItems = assigned.filter((item) =>
+        item.assignees.some((assignee) => assignee.id === user.id)
       );
     } catch (error) {
       const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);

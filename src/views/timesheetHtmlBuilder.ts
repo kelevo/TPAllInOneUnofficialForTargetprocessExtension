@@ -868,7 +868,8 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       const allKinds = [
         { kind: 'Bug', label: 'Bugs' },
         { kind: 'Task', label: 'Tasks' },
-        { kind: 'UserStory', label: 'User Stories' }
+        { kind: 'UserStory', label: 'User Stories' },
+        { kind: 'Feature', label: 'Features' }
       ];
       const enabled = new Set(state.enabledKinds || ['Task', 'Bug']);
       els.kindFilters.innerHTML = allKinds.map((k) =>

@@ -1106,6 +1106,41 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      margin-top: 6px;
+    }
+
+    .ts-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ts-card-header-left,
+    .ts-card-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ts-task-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--vscode-editor-foreground, var(--tp-fg));
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .ts-card-submeta {
+      font-size: 11px;
+      color: var(--tp-muted);
+      opacity: 0.78;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .ts-card-hours {
@@ -2574,16 +2609,27 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             const timerBtn = tKind === 'Task'
               ? renderTaskTimerBtn(t.id, t.title, t.project ? t.project.name : '', t.progress && t.progress.timeRemainHours)
               : '';
+            const usLine = t.parent
+              ? (t.parent.kind === 'UserStory' ? 'User Story' : t.parent.kind) + ': #' + t.parent.id + ' ' + t.parent.name
+              : '';
+            const featLine = t.feature ? 'Feature: #' + t.feature.id + ' ' + t.feature.name : '';
+            const projLine = t.project ? 'Proyecto: ' + t.project.name : '';
             return '<article class="activity-card" data-kind="' + escapeHtml(tKind) + '" data-id="' + t.id + '">' +
-              '<div class="card-top">' +
-                '<span class="card-id">#' + t.id + '</span>' +
-                '<span class="type-pill">' + escapeHtml(t.typeBadge || 'Task') + '</span>' +
-                '<span class="card-title">' + escapeHtml(t.title) + '</span>' +
-                '<span class="stage-badge">' + escapeHtml(displayStageLabel(t.canonicalStage)) + '</span>' +
+              '<div class="ts-card-header">' +
+                '<div class="ts-card-header-left">' +
+                  '<span class="card-id">#' + t.id + '</span>' +
+                  '<span class="type-pill">' + escapeHtml(t.typeBadge || 'Task') + '</span>' +
+                '</div>' +
+                '<div class="ts-card-header-right">' +
+                  timerBtn +
+                  '<span class="stage-badge">' + escapeHtml(displayStageLabel(t.canonicalStage)) + '</span>' +
+                '</div>' +
               '</div>' +
-              '<div class="ts-quick-card-bottom">' +
-                '<div class="card-parent">' + (t.project ? 'Proyecto: ' + escapeHtml(t.project.name) : '') + '</div>' +
-                timerBtn +
+              '<div class="ts-task-title">' + escapeHtml(t.title) + '</div>' +
+              '<div class="ts-card-meta">' +
+                (usLine ? '<div class="ts-card-submeta">' + escapeHtml(usLine) + '</div>' : '') +
+                (featLine ? '<div class="ts-card-submeta">' + escapeHtml(featLine) + '</div>' : '') +
+                (projLine ? '<div class="ts-card-submeta">' + escapeHtml(projLine) + '</div>' : '') +
               '</div>' +
             '</article>';
           }).join('');
@@ -2633,17 +2679,21 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const selectedDayHours = selectedTimesheetDayIdx !== null ? r.dailyHours[selectedTimesheetDayIdx] : 0;
 
         return '<article class="activity-card' + selected + hasHoursCls + '" data-kind="' + escapeHtml(r.entityKind) + '" data-id="' + r.entityId + '">' +
-          '<div class="card-top">' +
-            '<span class="card-id">#' + r.entityId + '</span>' +
-            '<span class="type-pill">' + escapeHtml(r.typeBadge) + '</span>' +
-            '<span class="card-title">' + escapeHtml(r.title) + '</span>' +
-            (r.entityKind === 'Task' ? renderTaskTimerBtn(r.entityId, r.title, r.projectName, r.remainHours) : '') +
-            '<span class="stage-badge">' + escapeHtml(displayStageLabel(r.state)) + '</span>' +
+          '<div class="ts-card-header">' +
+            '<div class="ts-card-header-left">' +
+              '<span class="card-id">#' + r.entityId + '</span>' +
+              '<span class="type-pill">' + escapeHtml(r.typeBadge) + '</span>' +
+            '</div>' +
+            '<div class="ts-card-header-right">' +
+              (r.entityKind === 'Task' ? renderTaskTimerBtn(r.entityId, r.title, r.projectName, r.remainHours) : '') +
+              '<span class="stage-badge">' + escapeHtml(displayStageLabel(r.state)) + '</span>' +
+            '</div>' +
           '</div>' +
+          '<div class="ts-task-title">' + escapeHtml(r.title) + '</div>' +
           '<div class="ts-card-meta">' +
-            (r.parentLabel ? '<div class="card-parent">' + escapeHtml(r.parentLabel) + '</div>' : '') +
-            (r.featureLabel ? '<div class="card-parent">' + escapeHtml(r.featureLabel) + '</div>' : '') +
-            '<div class="card-parent">Proyecto: ' + escapeHtml(r.projectName) + '</div>' +
+            (r.parentLabel ? '<div class="ts-card-submeta">' + escapeHtml(r.parentLabel) + '</div>' : '') +
+            (r.featureLabel ? '<div class="ts-card-submeta">' + escapeHtml(r.featureLabel) + '</div>' : '') +
+            '<div class="ts-card-submeta">Proyecto: ' + escapeHtml(r.projectName) + '</div>' +
           '</div>' +
           (chips ? '<div class="ts-day-chips">' + chips + '</div>' : '') +
           '<div class="ts-card-hours">' +

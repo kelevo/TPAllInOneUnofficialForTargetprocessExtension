@@ -850,10 +850,8 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       ]);
 
       this.timesheetEntries = entries;
-      this.timesheetAssignedItems = assigned.filter(
-        (item) =>
-          item.assignees.length === 0 ||
-          item.assignees.some((assignee) => assignee.id === user.id)
+      this.timesheetAssignedItems = assigned.filter((item) =>
+        item.assignees.some((assignee) => assignee.id === user.id)
       );
       this.timesheetLoaded = true;
     } catch (error) {

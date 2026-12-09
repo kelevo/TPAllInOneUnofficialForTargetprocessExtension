@@ -7,7 +7,7 @@ import {
   TpParentRef
 } from './viewModels';
 
-export type TpTimesheetEntityKind = 'Task' | 'UserStory' | 'Bug';
+export type TpTimesheetEntityKind = 'Task' | 'UserStory' | 'Bug' | 'Feature';
 
 export interface TpTimeEntry {
   readonly id: number;
@@ -281,9 +281,6 @@ export function buildWeeklyTimesheet(params: BuildWeeklyTimesheetParams): Weekly
 
   // 1. Incluir asignaciones activas del usuario (para ver también filas con 0h como en TP Web)
   for (const item of assignedItems) {
-    if (item.kind === 'Feature') {
-      continue;
-    }
     if (!allowedKinds.has(item.kind)) {
       continue;
     }
