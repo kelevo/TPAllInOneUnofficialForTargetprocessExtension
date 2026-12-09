@@ -957,22 +957,19 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       padding: 0;
       border-radius: 999px;
-      border: 1px solid var(--tp-border);
-      background: var(--tp-card-bg);
-      color: var(--tp-muted);
+      border: 1.5px solid var(--tp-accent);
+      background: color-mix(in srgb, var(--tp-accent) 18%, transparent);
+      color: var(--tp-accent);
       cursor: pointer;
       flex-shrink: 0;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
-    .task-timer-btn:hover {
-      border-color: var(--tp-accent);
-      color: var(--tp-accent);
-    }
-
+    .task-timer-btn:hover,
     .task-timer-btn.active {
       background: var(--tp-accent);
       border-color: var(--tp-accent);
@@ -980,8 +977,16 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
     }
 
     .task-timer-btn svg {
-      width: 13px;
-      height: 13px;
+      width: 14px;
+      height: 14px;
+    }
+
+    .ts-quick-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
     }
 
     .ts-day-cell {
@@ -2564,17 +2569,24 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             return;
           }
 
-          resultsEl.innerHTML = matches.map((t) =>
-            '<article class="activity-card" data-kind="' + escapeHtml(t.kind || 'Task') + '" data-id="' + t.id + '">' +
+          resultsEl.innerHTML = matches.map((t) => {
+            const tKind = t.kind || 'Task';
+            const timerBtn = tKind === 'Task'
+              ? renderTaskTimerBtn(t.id, t.title, t.project ? t.project.name : '', t.progress && t.progress.timeRemainHours)
+              : '';
+            return '<article class="activity-card" data-kind="' + escapeHtml(tKind) + '" data-id="' + t.id + '">' +
               '<div class="card-top">' +
                 '<span class="card-id">#' + t.id + '</span>' +
                 '<span class="type-pill">' + escapeHtml(t.typeBadge || 'Task') + '</span>' +
                 '<span class="card-title">' + escapeHtml(t.title) + '</span>' +
                 '<span class="stage-badge">' + escapeHtml(displayStageLabel(t.canonicalStage)) + '</span>' +
               '</div>' +
-              (t.project ? '<div class="card-parent">Proyecto: ' + escapeHtml(t.project.name) + '</div>' : '') +
-            '</article>'
-          ).join('');
+              '<div class="ts-quick-card-bottom">' +
+                '<div class="card-parent">' + (t.project ? 'Proyecto: ' + escapeHtml(t.project.name) : '') + '</div>' +
+                timerBtn +
+              '</div>' +
+            '</article>';
+          }).join('');
 
           resultsEl.querySelectorAll('.activity-card').forEach((card) => {
             card.addEventListener('click', () => {
