@@ -34,6 +34,10 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       --tp-input-bg: var(--vscode-input-background, var(--tp-bg));
       --tp-input-fg: var(--vscode-input-foreground, var(--tp-fg));
       --tp-input-border: var(--vscode-input-border, var(--tp-border));
+      --tp-color-feature: #E4B007;
+      --tp-color-us: #4DE407;
+      --tp-color-task: #02FDFD;
+      --tp-color-bug: #F14C4C;
     }
 
     * { box-sizing: border-box; }
@@ -393,29 +397,110 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       background: color-mix(in srgb, var(--vscode-charts-green, var(--tp-accent)) 18%, transparent);
     }
 
+    .ts-rails-cell {
+      position: relative;
+      padding-left: 28px !important;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .ts-rail {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      pointer-events: none;
+    }
+
+    .ts-rail-project {
+      left: 5px;
+      background: color-mix(in srgb, var(--tp-accent) 70%, transparent);
+    }
+
+    .ts-rail-feature {
+      left: 12px;
+      background: color-mix(in srgb, var(--tp-color-feature) 80%, transparent);
+    }
+
+    .ts-rail-us {
+      left: 19px;
+      background: color-mix(in srgb, var(--tp-color-us) 80%, transparent);
+    }
+
+    .kind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1.5px solid var(--tp-border);
+      background: transparent;
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    button.kind-pill {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    button.kind-pill:hover {
+      background: var(--tp-hover);
+    }
+
+    .kind-pill-feature {
+      border-color: var(--tp-color-feature);
+      background: color-mix(in srgb, var(--tp-color-feature) 10%, transparent);
+    }
+
+    .kind-pill-us {
+      border-color: var(--tp-color-us);
+      background: color-mix(in srgb, var(--tp-color-us) 10%, transparent);
+    }
+
+    .kind-pill-task {
+      border-color: var(--tp-color-task);
+      background: color-mix(in srgb, var(--tp-color-task) 10%, transparent);
+    }
+
+    .kind-pill-bug {
+      border-color: var(--tp-color-bug);
+      background: color-mix(in srgb, var(--tp-color-bug) 10%, transparent);
+    }
+
+    .kind-pill-count {
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .kind-pill-icon {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    .kind-pill-chevron {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+      transition: transform 0.14s ease;
+    }
+
+    .kind-pill.collapsed .kind-pill-chevron {
+      transform: rotate(-90deg);
+    }
+
     .ts-branch-cell {
       display: flex;
       align-items: flex-start;
       gap: 6px;
-    }
-
-    .ts-branch-toggle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      padding: 0;
-      margin-top: 1px;
-      border: none;
-      background: transparent;
-      color: var(--tp-accent);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .ts-branch-toggle.collapsed .project-chevron {
-      transform: rotate(-90deg);
     }
 
     .ts-branch-content {
@@ -423,25 +508,6 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
       flex-direction: column;
       min-width: 0;
       flex: 1;
-    }
-
-    .ts-branch-count {
-      font-size: 10px;
-      color: var(--tp-muted);
-      margin-left: 6px;
-      font-weight: 600;
-    }
-
-    tr.ts-depth-1 td:nth-child(2) {
-      padding-left: 18px;
-    }
-
-    tr.ts-depth-2 td:nth-child(2) {
-      padding-left: 36px;
-    }
-
-    tr.ts-depth-3 td:nth-child(2) {
-      padding-left: 52px;
     }
 
     tr.ts-subgroup-row {
@@ -1018,7 +1084,37 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
         const groupByFeatures = enabled.has('Feature');
         const groupByStories = enabled.has('UserStory');
 
-        const renderDataRow = (r, depth, opts) => {
+        const TASK_LEAF_SVG = '<svg class="kind-pill-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.04 7.04 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.84a.5.5 0 00.12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32a.5.5 0 00.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 00.6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.6 3.6 0 0112 15.6z"/></svg>';
+        const BUG_LEAF_SVG = '<svg class="kind-pill-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 8h-2.81a5.98 5.98 0 00-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5s-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"/></svg>';
+        const PILL_CHEVRON_SVG = '<svg class="kind-pill-chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
+
+        const renderRailsHtml = (rails) => {
+          let html = '';
+          if (rails && rails.project) html += '<span class="ts-rail ts-rail-project" aria-hidden="true"></span>';
+          if (rails && rails.feature) html += '<span class="ts-rail ts-rail-feature" aria-hidden="true"></span>';
+          if (rails && rails.us) html += '<span class="ts-rail ts-rail-us" aria-hidden="true"></span>';
+          return html;
+        };
+
+        const renderKindPill = (kind, badge, opts) => {
+          const kindCls =
+            kind === 'Feature' ? 'kind-pill-feature' :
+            kind === 'UserStory' ? 'kind-pill-us' :
+            kind === 'Task' ? 'kind-pill-task' :
+            'kind-pill-bug';
+          if (opts && opts.subKey) {
+            const countText = typeof opts.childCount === 'number' && opts.childCount > 0 ? '<span class="kind-pill-count">(' + opts.childCount + ')</span>' : '';
+            return '<button class="kind-pill ' + kindCls + (opts.isCollapsed ? ' collapsed' : '') + '" type="button" data-sub-group="' + escapeHtml(opts.subKey) + '" aria-label="Expandir o contraer ' + escapeHtml(badge) + '">' +
+              '<span>' + escapeHtml(badge) + '</span>' +
+              countText +
+              PILL_CHEVRON_SVG +
+            '</button>';
+          }
+          const leafIcon = kind === 'Task' ? TASK_LEAF_SVG : (kind === 'Bug' ? BUG_LEAF_SVG : '');
+          return '<span class="kind-pill ' + kindCls + '">' + leafIcon + '<span>' + escapeHtml(badge) + '</span></span>';
+        };
+
+        const renderDataRow = (r, rails, opts) => {
           const dayCells = r.dailyHours.map((h, idx) => {
             const d = m.days[idx];
             const tdCls = ['num', d.isToday ? 'day-today' : '', d.isWeekend ? 'day-weekend' : ''].filter(Boolean).join(' ');
@@ -1045,22 +1141,17 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
 
           const trClasses = [];
           if ((r.rowTotalHours || 0) > 0) trClasses.push('row-has-hours');
-          if (depth > 0) trClasses.push('ts-depth-' + Math.min(depth, 3));
-          const toggleBtn = opts && opts.subKey
-            ? '<button class="ts-branch-toggle' + (opts.isCollapsed ? ' collapsed' : '') + '" type="button" data-sub-group="' + escapeHtml(opts.subKey) + '" aria-label="Expandir o contraer hijos">' + chevronSvg() + '</button>'
-            : '';
-          const countTag = opts && typeof opts.childCount === 'number' && opts.childCount > 0
-            ? '<span class="ts-branch-count">(' + opts.childCount + ')</span>'
-            : '';
           const hideParent = Boolean(opts && opts.hideParent);
 
           return '<tr' + (trClasses.length ? ' class="' + trClasses.join(' ') + '"' : '') + '>' +
-            '<td><span class="type-badge">' + escapeHtml(r.typeBadge) + '</span></td>' +
+            '<td class="ts-rails-cell">' +
+              renderRailsHtml(rails) +
+              renderKindPill(r.entityKind, r.typeBadge, opts) +
+            '</td>' +
             '<td>' +
               '<div class="ts-branch-cell">' +
-                toggleBtn +
                 '<div class="ts-branch-content">' +
-                  '<div><button class="activity-link" type="button" data-open-kind="' + escapeHtml(r.entityKind) + '" data-open-id="' + r.entityId + '">#' + r.entityId + ' ' + escapeHtml(r.title) + '</button>' + countTag + '</div>' +
+                  '<div><button class="activity-link" type="button" data-open-kind="' + escapeHtml(r.entityKind) + '" data-open-id="' + r.entityId + '">#' + r.entityId + ' ' + escapeHtml(r.title) + '</button></div>' +
                   (!hideParent && r.parentLabel ? '<span class="parent-sub">' + escapeHtml(r.parentLabel) + '</span>' : '') +
                 '</div>' +
               '</div>' +
@@ -1072,25 +1163,27 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
           '</tr>';
         };
 
-        const renderVirtualGroupRow = (subKey, kind, badge, id, title, childCount, totalHrs, depth, isCollapsed) => {
+        const renderVirtualGroupRow = (subKey, kind, badge, id, title, childCount, totalHrs, rails, isCollapsed) => {
           const hrsTag = totalHrs > 0 ? ' · ' + fmtHours(totalHrs) + 'h' : '';
-          return '<tr class="ts-subgroup-row ts-depth-' + Math.min(depth, 3) + '">' +
-            '<td><span class="type-badge">' + escapeHtml(badge) + '</span></td>' +
+          return '<tr class="ts-subgroup-row">' +
+            '<td class="ts-rails-cell">' +
+              renderRailsHtml(rails) +
+              renderKindPill(kind, badge, { subKey, childCount, isCollapsed }) +
+            '</td>' +
             '<td colspan="11">' +
               '<div class="ts-branch-cell">' +
-                '<button class="ts-branch-toggle' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-sub-group="' + escapeHtml(subKey) + '" aria-label="Expandir o contraer">' + chevronSvg() + '</button>' +
                 '<div class="ts-branch-content">' +
                   '<div><button class="activity-link" type="button" data-open-kind="' + escapeHtml(kind) + '" data-open-id="' + id + '">#' + id + ' ' + escapeHtml(title) + '</button>' +
-                  '<span class="ts-branch-count">(' + childCount + hrsTag + ')</span></div>' +
+                  (hrsTag ? '<span class="parent-sub">' + escapeHtml(hrsTag.trim()) + '</span>' : '') + '</div>' +
                 '</div>' +
               '</div>' +
             '</td>' +
           '</tr>';
         };
 
-        const renderStoryList = (rowsList, parentKey, baseDepth, hideParentOnStory) => {
+        const renderStoryList = (rowsList, parentKey, baseRails, hideParentOnStory) => {
           if (!groupByStories) {
-            return rowsList.map((r) => renderDataRow(r, baseDepth, { hideParent: hideParentOnStory })).join('');
+            return rowsList.map((r) => renderDataRow(r, baseRails, { hideParent: hideParentOnStory })).join('');
           }
           const storyMap = new Map();
           const directLeaves = [];
@@ -1127,7 +1220,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
             const hasKids = st.children.length > 0;
             const isSubCollapsed = hasKids && collapsedSubGroups.has(subKey);
             if (st.row) {
-              out += renderDataRow(st.row, baseDepth, {
+              out += renderDataRow(st.row, baseRails, {
                 subKey: hasKids ? subKey : null,
                 isCollapsed: isSubCollapsed,
                 childCount: st.children.length,
@@ -1135,13 +1228,14 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
               });
             } else {
               const sumH = st.children.reduce((acc, c) => acc + (c.rowTotalHours || 0), 0);
-              out += renderVirtualGroupRow(subKey, 'UserStory', 'US', st.id, st.title, st.children.length, sumH, baseDepth, isSubCollapsed);
+              out += renderVirtualGroupRow(subKey, 'UserStory', 'US', st.id, st.title, st.children.length, sumH, baseRails, isSubCollapsed);
             }
-            if (!isSubCollapsed) {
-              out += st.children.map((c) => renderDataRow(c, baseDepth + 1, { hideParent: true })).join('');
+            if (!isSubCollapsed && hasKids) {
+              const childRails = { project: baseRails.project, feature: baseRails.feature, us: true };
+              out += st.children.map((c) => renderDataRow(c, childRails, { hideParent: true })).join('');
             }
           }
-          out += directLeaves.map((r) => renderDataRow(r, baseDepth, { hideParent: hideParentOnStory })).join('');
+          out += directLeaves.map((r) => renderDataRow(r, baseRails, { hideParent: hideParentOnStory })).join('');
           return out;
         };
 
@@ -1167,8 +1261,9 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
           }
 
           const projKey = 'proj:' + grp.projectName;
+          const projRails = { project: true, feature: false, us: false };
           if (!groupByFeatures) {
-            return headerRow + renderStoryList(grp.rows, projKey, 0, false);
+            return headerRow + renderStoryList(grp.rows, projKey, projRails, false);
           }
 
           const featureMap = new Map();
@@ -1206,7 +1301,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
             const hasKids = fNode.children.length > 0;
             const isFCollapsed = hasKids && collapsedSubGroups.has(fKey);
             if (fNode.row) {
-              innerHtml += renderDataRow(fNode.row, 0, {
+              innerHtml += renderDataRow(fNode.row, projRails, {
                 subKey: hasKids ? fKey : null,
                 isCollapsed: isFCollapsed,
                 childCount: fNode.children.length,
@@ -1214,14 +1309,15 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
               });
             } else {
               const sumH = fNode.children.reduce((acc, c) => acc + (c.rowTotalHours || 0), 0);
-              innerHtml += renderVirtualGroupRow(fKey, 'Feature', 'Feature', fNode.id, fNode.title, fNode.children.length, sumH, 0, isFCollapsed);
+              innerHtml += renderVirtualGroupRow(fKey, 'Feature', 'Feature', fNode.id, fNode.title, fNode.children.length, sumH, projRails, isFCollapsed);
             }
-            if (!isFCollapsed) {
-              innerHtml += renderStoryList(fNode.children, fKey, 1, true);
+            if (!isFCollapsed && hasKids) {
+              const featRails = { project: true, feature: true, us: false };
+              innerHtml += renderStoryList(fNode.children, fKey, featRails, true);
             }
           }
           if (noFeatureRows.length > 0) {
-            innerHtml += renderStoryList(noFeatureRows, projKey + '|nofeat', 0, false);
+            innerHtml += renderStoryList(noFeatureRows, projKey + '|nofeat', projRails, false);
           }
 
           return headerRow + innerHtml;

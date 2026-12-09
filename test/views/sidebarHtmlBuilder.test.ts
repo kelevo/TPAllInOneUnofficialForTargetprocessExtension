@@ -58,6 +58,22 @@ describe('buildSidebarWebviewHtml', () => {
     expect(html).not.toMatch(/\sstyle\s*=/i);
     expect(html).toContain('padding: 6px 34px 6px 12px');
     expect(html).toContain('::-webkit-inner-spin-button');
+    expect(html).toContain('--tp-color-feature: #E4B007');
+    expect(html).toContain('--tp-color-us: #4DE407');
+    expect(html).toContain('--tp-color-task: #02FDFD');
+    expect(html).toContain('--tp-color-bug: #F14C4C');
+    expect(html).toContain('--tp-color-qa: #FF08D6');
+    expect(html).toContain('stageFilterSelect');
+    expect(html).toContain('search-stage-row');
+    expect(html).toContain('grid-template-columns: 2fr 1fr');
+    expect(html).toContain('children-feature');
+    expect(html).toContain('children-us');
+    expect(html).toContain('notif-group-qa');
+
+    const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+    expect(styleMatch).toBeTruthy();
+    const css = styleMatch![1];
+    expect((css.match(/\{/g) ?? []).length).toBe((css.match(/\}/g) ?? []).length);
 
     const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
     expect(scriptMatch).toBeTruthy();

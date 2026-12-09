@@ -38,6 +38,11 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       --tp-input-fg: var(--vscode-input-foreground, var(--tp-fg));
       --tp-badge-bg: var(--vscode-badge-background, rgba(140, 140, 165, 0.25));
       --tp-badge-fg: var(--vscode-badge-foreground, var(--tp-fg));
+      --tp-color-feature: #E4B007;
+      --tp-color-us: #4DE407;
+      --tp-color-task: #02FDFD;
+      --tp-color-bug: #F14C4C;
+      --tp-color-qa: #FF08D6;
     }
 
     * { box-sizing: border-box; }
@@ -316,6 +321,120 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       text-transform: uppercase;
       letter-spacing: 0.04em;
       padding: 2px 2px 0;
+    }
+
+    .notif-group-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 8px;
+      margin-left: 2px;
+      border-left: 2px solid var(--tp-accent);
+    }
+
+    .notif-group-feature .notif-group-heading { color: var(--tp-color-feature); }
+    .notif-group-feature .notif-group-body { border-left-color: var(--tp-color-feature); }
+
+    .notif-group-userStory .notif-group-heading { color: var(--tp-color-us); }
+    .notif-group-userStory .notif-group-body { border-left-color: var(--tp-color-us); }
+
+    .notif-group-task .notif-group-heading { color: var(--tp-color-task); }
+    .notif-group-task .notif-group-body { border-left-color: var(--tp-color-task); }
+
+    .notif-group-qa .notif-group-heading { color: var(--tp-color-qa); }
+    .notif-group-qa .notif-group-body { border-left-color: var(--tp-color-qa); }
+
+    .notif-group-dailyReminder .notif-group-heading { color: var(--tp-accent); }
+    .notif-group-dailyReminder .notif-group-body { border-left-color: var(--tp-accent); }
+
+    .search-stage-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .kind-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 21px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--tp-border);
+      background: transparent;
+      color: var(--tp-fg);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.25px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    button.kind-pill {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    button.kind-pill:hover {
+      background: var(--tp-hover);
+    }
+
+    .kind-pill-feature {
+      border-color: var(--tp-color-feature);
+      background: color-mix(in srgb, var(--tp-color-feature) 12%, transparent);
+    }
+
+    .kind-pill-us {
+      border-color: var(--tp-color-us);
+      background: color-mix(in srgb, var(--tp-color-us) 12%, transparent);
+    }
+
+    .kind-pill-task {
+      border-color: var(--tp-color-task);
+      background: color-mix(in srgb, var(--tp-color-task) 12%, transparent);
+    }
+
+    .kind-pill-bug {
+      border-color: var(--tp-color-bug);
+      background: color-mix(in srgb, var(--tp-color-bug) 12%, transparent);
+    }
+
+    .kind-pill-qa {
+      border-color: var(--tp-color-qa);
+      background: color-mix(in srgb, var(--tp-color-qa) 12%, transparent);
+    }
+
+    .kind-pill-daily {
+      border-color: var(--tp-accent);
+      background: color-mix(in srgb, var(--tp-accent) 12%, transparent);
+    }
+
+    .kind-pill-icon {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+    }
+
+    .kind-pill-chevron {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      transition: transform 0.14s ease;
+    }
+
+    .kind-pill.collapsed .kind-pill-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .accordion-body.proj-scope-body {
+      padding-left: 8px;
+      margin-left: 4px;
+      border-left: 2px solid var(--tp-accent);
     }
 
     .notif-badge-dot {
@@ -1442,7 +1561,15 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       gap: 6px;
       padding-left: 10px;
       margin-left: 6px;
-      border-left: 1px solid color-mix(in srgb, var(--tp-accent) 32%, var(--tp-border));
+      border-left: 2px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+    }
+
+    .assign-tree-children.children-feature {
+      border-left-color: var(--tp-color-feature);
+    }
+
+    .assign-tree-children.children-us {
+      border-left-color: var(--tp-color-us);
     }
 
     .assign-tree-node {
@@ -1870,10 +1997,16 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             </button>
           </div>
 
-          <input id="textSearchInput" class="pill-input" type="search" placeholder="Buscar" />
+          <div class="search-stage-row">
+            <input id="textSearchInput" class="pill-input" type="search" placeholder="Buscar" />
+            <div class="select-wrap">
+              <select id="stageFilterSelect" class="pill-select" aria-label="Filtrar por etapa">
+                <option value="Todas">Todas</option>
+              </select>
+              ${EXPAND_MORE_SVG}
+            </div>
+          </div>
         </div>
-
-        <div id="stagesWrap" class="stages-wrap"></div>
       </div>
 
       <div class="scroll-body">
@@ -2025,7 +2158,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       userSelect: document.getElementById('userSelect'),
       clearFiltersBtn: document.getElementById('clearFiltersBtn'),
       textSearchInput: document.getElementById('textSearchInput'),
-      stagesWrap: document.getElementById('stagesWrap'),
+      stageFilterSelect: document.getElementById('stageFilterSelect'),
       cardsList: document.getElementById('cardsList')
     };
 
@@ -2769,20 +2902,47 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
     }
 
     function renderStages() {
+      const sel = els.stageFilterSelect;
+      if (!sel) return;
       let html = '';
-      for (const tab of state.stageTabs) {
-        const active = tab.key === state.filter.stageKey ? ' active' : '';
+      for (const tab of state.stageTabs || []) {
         const label = displayStageLabel(tab.label);
-        html += '<button class="stage-pill' + active + '" type="button" data-stage="' + escapeHtml(tab.key) + '">' +
+        const isSelected = tab.key === state.filter.stageKey ? ' selected' : '';
+        html += '<option value="' + escapeHtml(tab.key) + '"' + isSelected + '>' +
           escapeHtml(label) + ' (' + tab.count + ')' +
+        '</option>';
+      }
+      if (!html) {
+        html = '<option value="Todas">Todas (0)</option>';
+      }
+      sel.innerHTML = html;
+      sel.value = state.filter.stageKey || 'Todas';
+    }
+
+    const SIDEBAR_TASK_LEAF_SVG = '<svg class="kind-pill-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.6-.22l-2.39.96a7.04 7.04 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 00-.6.22L2.71 8.84a.5.5 0 00.12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32a.5.5 0 00.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 00.6-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1115.6 12 3.6 3.6 0 0112 15.6z"/></svg>';
+    const SIDEBAR_BUG_LEAF_SVG = '<svg class="kind-pill-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 8h-2.81a5.98 5.98 0 00-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5s-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z"/></svg>';
+    const SIDEBAR_PILL_CHEVRON_SVG = '<svg class="kind-pill-chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
+
+    function renderSidebarKindPill(kind, badge, opts) {
+      const cls =
+        kind === 'Feature' || kind === 'feature' ? 'kind-pill-feature' :
+        kind === 'UserStory' || kind === 'userStory' ? 'kind-pill-us' :
+        kind === 'Task' || kind === 'task' ? 'kind-pill-task' :
+        kind === 'Bug' || kind === 'bug' ? 'kind-pill-bug' :
+        kind === 'qa' ? 'kind-pill-qa' :
+        'kind-pill-daily';
+      if (opts && opts.accKey) {
+        const countPart = typeof opts.count === 'number' ? '<span>(' + opts.count + ')</span>' : '';
+        return '<button class="kind-pill ' + cls + (opts.isCollapsed ? ' collapsed' : '') + '" type="button" data-acc-key="' + escapeHtml(opts.accKey) + '" aria-label="Expandir o contraer ' + escapeHtml(badge) + '">' +
+          '<span>' + escapeHtml(badge) + '</span>' +
+          countPart +
+          SIDEBAR_PILL_CHEVRON_SVG +
         '</button>';
       }
-      els.stagesWrap.innerHTML = html;
-      els.stagesWrap.querySelectorAll('.stage-pill').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          post('updateFilter', { stageKey: btn.getAttribute('data-stage') });
-        });
-      });
+      const icon = (kind === 'Task' || kind === 'task')
+        ? SIDEBAR_TASK_LEAF_SVG
+        : ((kind === 'Bug' || kind === 'bug') ? SIDEBAR_BUG_LEAF_SVG : '');
+      return '<span class="kind-pill ' + cls + '">' + icon + '<span>' + escapeHtml(badge) + '</span></span>';
     }
 
     function buildCardHtml(item, hideParentLabel) {
@@ -2799,8 +2959,8 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
 
       return '<article class="activity-card' + selected + '" data-kind="' + escapeHtml(item.kind) + '" data-id="' + item.id + '">' +
         '<div class="card-top">' +
+          renderSidebarKindPill(item.kind, item.typeBadge) +
           '<span class="card-id">#' + item.id + '</span>' +
-          '<span class="type-pill">' + escapeHtml(item.typeBadge) + '</span>' +
           '<span class="card-title">' + escapeHtml(item.title) + '</span>' +
           (item.kind === 'Task' ? renderTaskTimerBtn(item.id, item.title, item.project ? item.project.name : '', item.progress && item.progress.timeRemainHours) : '') +
           '<span class="stage-badge">' + escapeHtml(stageLabel) + '</span>' +
@@ -2976,18 +3136,14 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
           : '';
         return '<div class="assign-tree-node">' +
           '<div class="assign-tree-branch-header' + selected + '">' +
-            '<button class="assign-tree-toggle' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-acc-key="' + escapeHtml(usNode.key) + '" aria-label="Expandir o contraer User Story">' +
-              accordionChevronSvg() +
-            '</button>' +
+            renderSidebarKindPill('UserStory', 'US', { accKey: usNode.key, count: usNode.leaves.length, isCollapsed }) +
             '<button class="assign-tree-main" type="button" data-open-kind="UserStory" data-open-id="' + usNode.id + '" title="' + escapeHtml(usNode.title) + '">' +
               '<span class="card-id">#' + usNode.id + '</span>' +
-              '<span class="type-pill">US</span>' +
               '<span class="assign-tree-title">' + escapeHtml(usNode.title) + '</span>' +
               stageBadge +
-              '<span class="assign-tree-count">(' + usNode.leaves.length + ')</span>' +
             '</button>' +
           '</div>' +
-          '<div class="assign-tree-children' + (isCollapsed ? ' hidden' : '') + '">' +
+          '<div class="assign-tree-children children-us' + (isCollapsed ? ' hidden' : '') + '">' +
             usNode.leaves.map((l) => buildCardHtml(l, true)).join('') +
           '</div>' +
         '</div>';
@@ -3008,18 +3164,14 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
         const innerCount = countFeatureItems(fNode) - (fNode.entity ? 1 : 0);
         return '<div class="assign-tree-node">' +
           '<div class="assign-tree-branch-header' + selected + '">' +
-            '<button class="assign-tree-toggle' + (isCollapsed ? ' collapsed' : '') + '" type="button" data-acc-key="' + escapeHtml(fNode.key) + '" aria-label="Expandir o contraer Feature">' +
-              accordionChevronSvg() +
-            '</button>' +
+            renderSidebarKindPill('Feature', 'Feature', { accKey: fNode.key, count: innerCount, isCollapsed }) +
             '<button class="assign-tree-main" type="button" data-open-kind="Feature" data-open-id="' + fNode.id + '" title="' + escapeHtml(fNode.title) + '">' +
               '<span class="card-id">#' + fNode.id + '</span>' +
-              '<span class="type-pill">Feature</span>' +
               '<span class="assign-tree-title">' + escapeHtml(fNode.title) + '</span>' +
               stageBadge +
-              '<span class="assign-tree-count">(' + innerCount + ')</span>' +
             '</button>' +
           '</div>' +
-          '<div class="assign-tree-children' + (isCollapsed ? ' hidden' : '') + '">' +
+          '<div class="assign-tree-children children-feature' + (isCollapsed ? ' hidden' : '') + '">' +
             stories.map((s) => renderStoryNode(s, true)).join('') +
             fNode.directLeaves.map((l) => buildCardHtml(l, true)).join('') +
           '</div>' +
@@ -3043,7 +3195,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
             '<span>' + escapeHtml(projNode.label) + ' (' + totalInProj + ')</span>' +
             accordionChevronSvg() +
           '</button>' +
-          '<div class="accordion-body' + (isCollapsed ? ' hidden' : '') + '">' +
+          '<div class="accordion-body proj-scope-body' + (isCollapsed ? ' hidden' : '') + '">' +
             featuresHtml +
             directStoriesHtml +
             directLeavesHtml +
@@ -3109,8 +3261,9 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       for (const g of groups) {
         const subset = items.filter((n) => n.level === g.level);
         if (subset.length === 0) continue;
-        html += '<div class="notif-group">' +
+        html += '<div class="notif-group notif-group-' + escapeHtml(g.level) + '">' +
           '<div class="notif-group-heading">' + escapeHtml(g.heading) + ' (' + subset.length + ')</div>' +
+          '<div class="notif-group-body">' +
           subset.map((n) =>
             '<button class="notif-card' + (n.read ? '' : ' unread') + '" type="button" ' +
               'data-notif-id="' + escapeHtml(n.id) + '" ' +
@@ -3119,11 +3272,12 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
               (n.entityId ? 'data-id="' + n.entityId + '"' : '') + '>' +
               '<div class="notif-title-row">' +
                 '<span>' + escapeHtml(n.title) + '</span>' +
-                '<span class="type-pill">' + escapeHtml(g.badge) + '</span>' +
+                renderSidebarKindPill(g.level, g.badge) +
               '</div>' +
               '<div class="notif-desc">' + escapeHtml(n.description) + '</div>' +
             '</button>'
           ).join('') +
+          '</div>' +
         '</div>';
       }
       els.notificationsList.innerHTML = html;
@@ -3542,6 +3696,7 @@ export function buildSidebarWebviewHtml(options: SidebarHtmlOptions): string {
       post('updateFilter', { userId: v === 'ALL' ? 'ALL' : Number(v) });
     });
     els.textSearchInput.addEventListener('input', (e) => post('updateFilter', { searchText: e.target.value }));
+    els.stageFilterSelect?.addEventListener('change', (e) => post('updateFilter', { stageKey: e.target.value || 'Todas' }));
     els.clearFiltersBtn.addEventListener('click', () => post('clearFilters'));
 
     document.addEventListener('click', (ev) => {

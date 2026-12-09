@@ -44,6 +44,21 @@ describe('buildTimesheetWebviewHtml', () => {
     expect(html).toContain('initialRemainValue');
     expect(html).toContain('::-webkit-inner-spin-button');
     expect(html).toContain('appearance: textfield');
+    expect(html).toContain('--tp-color-feature: #E4B007');
+    expect(html).toContain('--tp-color-us: #4DE407');
+    expect(html).toContain('--tp-color-task: #02FDFD');
+    expect(html).toContain('--tp-color-bug: #F14C4C');
+    expect(html).toContain('ts-rail-project');
+    expect(html).toContain('ts-rail-feature');
+    expect(html).toContain('ts-rail-us');
+    expect(html).toContain('kind-pill-feature');
+    expect(html).toContain('kind-pill-us');
+    expect(html).toContain('kind-pill-task');
+
+    const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+    expect(styleMatch).toBeTruthy();
+    const css = styleMatch![1];
+    expect((css.match(/\{/g) ?? []).length).toBe((css.match(/\}/g) ?? []).length);
 
     const scriptMatch = html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
     expect(scriptMatch).toBeTruthy();
