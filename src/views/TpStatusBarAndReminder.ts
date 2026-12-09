@@ -41,6 +41,7 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
   private unreadNotificationCount = 0;
   private activeTimerState: ActiveTaskTimerState | null = null;
   private activeTimerInterval: NodeJS.Timeout | undefined;
+  private activeTimerBlinkOn = true;
   private isConfigured = false;
   private timer: NodeJS.Timeout | undefined;
   private reminderInFlight = false;
@@ -70,26 +71,40 @@ export class TpStatusBarAndReminder implements vscode.Disposable {
 
     if (!state) {
       this.activeTimerBarItem.text = '';
+      this.activeTimerBarItem.backgroundColor = undefined;
       this.activeTimerBarItem.hide();
       return;
     }
 
-    const renderClock = (): void => {
+    this.activeTimerBlinkOn = true;
+    const renderClock = (toggleBlink: boolean): void => {
       if (!this.activeTimerState) {
         return;
       }
+      if (toggleBlink && !this.activeTimerState.paused) {
+        this.activeTimerBlinkOn = !this.activeTimerBlinkOn;
+      }
       const nowMs = this.deps.nowProvider ? this.deps.nowProvider().getTime() : Date.now();
       const clock = formatTimerClock(getElapsedMs(this.activeTimerState, nowMs));
-      const suffix = this.activeTimerState.paused ? ' (Pausado)' : '';
-      this.activeTimerBarItem.text = `$(watch) #${this.activeTimerState.taskId} ${clock}${suffix}`;
-      this.activeTimerBarItem.tooltip = `Cronómetro activo: #${this.activeTimerState.taskId} ${this.activeTimerState.taskTitle}. Haz clic para pausar o detener y guardar.`;
+      if (this.activeTimerState.paused) {
+        this.activeTimerBarItem.text = `$(debug-pause) #${this.activeTimerState.taskId} ${clock} (Pausado)`;
+        this.activeTimerBarItem.backgroundColor = undefined;
+      } else {
+        const icon = this.activeTimerBlinkOn ? '$(record)' : '$(circle-outline)';
+        this.activeTimerBarItem.text = `${icon} #${this.activeTimerState.taskId} ${clock}`;
+        this.activeTimerBarItem.backgroundColor =
+          this.activeTimerBlinkOn && typeof vscode.ThemeColor === 'function'
+            ? new vscode.ThemeColor('statusBarItem.warningBackground')
+            : undefined;
+      }
+      this.activeTimerBarItem.tooltip = `Cronómetro activo: #${this.activeTimerState.taskId} ${this.activeTimerState.taskTitle}. Haz clic para abrir la extensión y gestionar el timer.`;
     };
 
-    renderClock();
+    renderClock(false);
     this.activeTimerBarItem.show();
 
     if (!state.paused) {
-      this.activeTimerInterval = setInterval(renderClock, 1000);
+      this.activeTimerInterval = setInterval(() => renderClock(true), 1000);
     }
   }
 

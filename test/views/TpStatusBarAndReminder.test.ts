@@ -14,6 +14,9 @@ const { statusBarMock, showInfoMock } = vi.hoisted(() => ({
 
 vi.mock('vscode', () => ({
   StatusBarAlignment: { Left: 1 },
+  ThemeColor: class ThemeColor {
+    public constructor(public readonly id: string) {}
+  },
   window: {
     createStatusBarItem: vi.fn(() => statusBarMock),
     showInformationMessage: showInfoMock
@@ -144,7 +147,16 @@ describe('TpStatusBarAndReminder', () => {
       accumulatedMs: 0,
       paused: false
     });
-    expect(controller.getActiveTimerText()).toBe('$(watch) #161591 00:01:30');
+    expect(controller.getActiveTimerText()).toBe('$(record) #161591 00:01:30');
+
+    controller.setActiveTimer({
+      taskId: 161591,
+      taskTitle: 'Ajustar matriz',
+      startedAtMs: 1_700_000_000_000,
+      accumulatedMs: 90_000,
+      paused: true
+    });
+    expect(controller.getActiveTimerText()).toBe('$(debug-pause) #161591 00:01:30 (Pausado)');
 
     controller.setActiveTimer(null);
     expect(controller.getActiveTimerText()).toBe('');
