@@ -261,6 +261,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
       await authService.saveCredentials(normalizedUrl, normalizedApiKey);
       mcpRegistrar.notifyCredentialsChanged();
+      await localMcpBridge
+        .start()
+        .then(() => localMcpBridge.syncAntigravityMcpConfig())
+        .catch((mcpErr) => {
+          logger.error(`Error al sincronizar MCP tras login: ${sanitizeErrorMessage(mcpErr)}`);
+        });
       logger.info(`Conexión validada y guardada para usuario #${user.id}.`);
       void vscode.window.showInformationMessage(
         `Conexión exitosa con Targetprocess. Bienvenid@, ${user.fullName}.`
@@ -294,6 +300,32 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   };
 
+  const verifyAndRepairMcp = async (): Promise<void> => {
+    try {
+      await localMcpBridge.start();
+      const updated = await localMcpBridge.syncAntigravityMcpConfig();
+      const health = await localMcpBridge.checkHealth();
+      if (health.healthy && health.url) {
+        const modeLabel =
+          health.role === 'shared' ? 'compartido con otra ventana del IDE' : 'activo en esta ventana';
+        const syncNote = updated
+          ? ' Configuración ~/.gemini/config/mcp_config.json reparada.'
+          : ' Configuración ~/.gemini/config/mcp_config.json al día.';
+        void vscode.window.showInformationMessage(
+          `MCP targetprocess-readonly saludable en ${health.url} (${modeLabel}).${syncNote} Si ya tenías un chat abierto en Antigravity, usa "… → MCP Servers → Refresh".`
+        );
+      } else {
+        void vscode.window.showWarningMessage(
+          'El puente MCP local no respondió /health. Revisa Output → Targetprocess SDD o recarga la ventana.'
+        );
+      }
+    } catch (error) {
+      const sanitized = sanitizeErrorMessage(error);
+      logger.error(`Error al verificar/reparar MCP local: ${sanitized}`);
+      void vscode.window.showErrorMessage(`No se pudo reparar el puente MCP local: ${sanitized}`);
+    }
+  };
+
   const openSettingsMenu = async (): Promise<void> => {
     const choice = await vscode.window.showQuickPick(
       [
@@ -306,6 +338,11 @@ export function activate(context: vscode.ExtensionContext): void {
           label: '$(extensions) Instalar / Actualizar Skills y MCP',
           description: 'Sincroniza las 5 Skills /tp-* y refresca el servidor MCP Read-Only',
           action: 'installSkills' as const
+        },
+        {
+          label: '$(pulse) Verificar / Reparar servidor MCP (Read-Only)',
+          description: 'Comprueba http://127.0.0.1:48731/health y repara mcp_config.json',
+          action: 'repairMcp' as const
         },
         {
           label: '$(book) Mostrar Pantalla de Bienvenida',
@@ -336,6 +373,8 @@ export function activate(context: vscode.ExtensionContext): void {
       await configureConnection();
     } else if (choice.action === 'installSkills') {
       await installSkillsAndMcp();
+    } else if (choice.action === 'repairMcp') {
+      await verifyAndRepairMcp();
     } else if (choice.action === 'welcome') {
       welcomePanel.show();
     } else if (choice.action === 'logs') {
@@ -510,6 +549,11 @@ export function activate(context: vscode.ExtensionContext): void {
     welcomePanel.show();
   };
 
+  const timerSyncInterval = setInterval(() => {
+    sidebarProvider.syncActiveTimerFromGlobalState();
+  }, 3_000);
+  timerSyncInterval.unref?.();
+
   context.subscriptions.push(
     outputChannel,
     mcpRegistrar,
@@ -518,6 +562,12 @@ export function activate(context: vscode.ExtensionContext): void {
     timesheetPanel,
     welcomePanel,
     statusBarAndReminder,
+    { dispose: () => clearInterval(timerSyncInterval) },
+    vscode.window.onDidChangeWindowState((windowState) => {
+      if (windowState.focused) {
+        sidebarProvider.syncActiveTimerFromGlobalState();
+      }
+    }),
     vscode.window.registerWebviewViewProvider(
       TpSidebarWebviewProvider.viewType,
       sidebarProvider,

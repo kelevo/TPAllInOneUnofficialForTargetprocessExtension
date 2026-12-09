@@ -329,4 +329,44 @@ describe('TpSidebarWebviewProvider', () => {
     expect(provider.getActiveTimer()).toBeNull();
     expect(onTimerTimeSaved).toHaveBeenCalledTimes(1);
   });
+
+  it('sincroniza el cronómetro entre múltiples ventanas al cambiar globalState externamente', async () => {
+    const globalMap = new Map<string, unknown>();
+    const globalState: GlobalStatePort = {
+      get: <T>(k: string) => globalMap.get(k) as T | undefined,
+      update: async (k, v) => {
+        globalMap.set(k, v);
+      }
+    };
+    const onActiveTimerChanged = vi.fn();
+    const provider = new TpSidebarWebviewProvider({
+      authService: createAuth('token-multi-win'),
+      client: {} as TargetprocessClient,
+      globalState,
+      onActiveTimerChanged,
+      onRequestConfigure: vi.fn(async () => undefined),
+      onOpenSettingsMenu: vi.fn(async () => undefined),
+      onSelectActivity: vi.fn(async () => undefined)
+    });
+
+    // Otra ventana inicia el cronómetro en globalState
+    globalMap.set('tp.activeTaskTimer.v1', {
+      taskId: 161739,
+      taskTitle: 'Cambiar color botón',
+      startedAtMs: 1_700_000_000_000,
+      accumulatedMs: 0,
+      paused: false
+    });
+    expect(provider.syncActiveTimerFromGlobalState()).toBe(true);
+    expect(provider.getActiveTimer()?.taskId).toBe(161739);
+    expect(onActiveTimerChanged).toHaveBeenLastCalledWith(
+      expect.objectContaining({ taskId: 161739 })
+    );
+
+    // Otra ventana detiene/descarta el cronómetro
+    globalMap.set('tp.activeTaskTimer.v1', null);
+    expect(provider.syncActiveTimerFromGlobalState()).toBe(true);
+    expect(provider.getActiveTimer()).toBeNull();
+    expect(onActiveTimerChanged).toHaveBeenLastCalledWith(null);
+  });
 });

@@ -76,4 +76,45 @@ describe('LocalHttpMcpBridge', () => {
     const updatedAgain = await bridge.syncAntigravityMcpConfig(cfgPath);
     expect(updatedAgain).toBe(false);
   });
+
+  it('reutiliza el mismo puerto en escenarios multi-ventana y hace failover automático al cerrarse la ventana dueña', async () => {
+    const auth = createAuth('multi-window-secret');
+    const bridge1 = new LocalHttpMcpBridge(auth, {} as TargetprocessClient, {
+      preferredPort: 0,
+      failoverIntervalMs: 0
+    });
+    bridges.push(bridge1);
+
+    const url1 = await bridge1.start();
+    const port1 = Number(new URL(url1).port);
+    expect(bridge1.getRole()).toBe('owner');
+    const health1 = await bridge1.checkHealth();
+    expect(health1).toEqual({
+      healthy: true,
+      url: url1,
+      port: port1,
+      role: 'owner'
+    });
+
+    // Segunda ventana con el mismo preferredPort -> reutiliza sin abrir puerto efímero
+    let bridge1Alive = true;
+    const bridge2 = new LocalHttpMcpBridge(auth, {} as TargetprocessClient, {
+      preferredPort: port1,
+      failoverIntervalMs: 0,
+      healthProbe: async (p) => p === port1 && bridge1Alive
+    });
+    bridges.push(bridge2);
+
+    const url2 = await bridge2.start();
+    expect(url2).toBe(url1);
+    expect(bridge2.getRole()).toBe('shared');
+
+    // Simular cierre de la ventana 1 -> bridge2 reclama el mismo puerto mediante checkHealth()
+    bridge1.dispose();
+    bridge1Alive = false;
+    const healthAfterFailover = await bridge2.checkHealth();
+    expect(healthAfterFailover.healthy).toBe(true);
+    expect(healthAfterFailover.url).toBe(url1);
+    expect(healthAfterFailover.role).toBe('owner');
+  });
 });

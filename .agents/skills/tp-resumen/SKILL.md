@@ -11,6 +11,7 @@ Generar un resumen ejecutivo de la jornada diaria cruzando los commits y cambios
 ## Reglas de Seguridad
 - Usa exclusivamente las tools de lectura del MCP Server `targetprocess-readonly` (`tp_get_assignments`, `tp_get_tree`).
 - **Nunca** envíes horas ni ejecutes escrituras hacia Targetprocess; la sugerencia es únicamente informativa.
+- Si el servidor MCP `targetprocess-readonly` no aparece disponible en la sesión, indica al usuario ejecutar **Engrane → Verificar / Reparar servidor MCP** en la extensión y luego **Opciones (`...`) → MCP Servers → Refresh**.
 
 ## Procedimiento
 1. Ejecuta `git log --since="midnight" --stat --no-merges` (y `git status --short` para trabajo en curso aún sin commit) en el workspace local.

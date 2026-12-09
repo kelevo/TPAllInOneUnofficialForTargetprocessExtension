@@ -253,6 +253,34 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
     return this.activeTimer;
   }
 
+  /**
+   * Sincroniza el estado del cronómetro desde `globalState` para reflejar
+   * cambios hechos desde otra ventana del IDE (pausar, reanudar, detener o descartar).
+   */
+  public syncActiveTimerFromGlobalState(): boolean {
+    if (!this.deps.globalState) {
+      return false;
+    }
+    const persisted = parsePersistedTaskTimer(
+      this.deps.globalState.get<unknown>(ACTIVE_TASK_TIMER_STATE_KEY)
+    );
+    const same =
+      (persisted === null && this.activeTimer === null) ||
+      (persisted !== null &&
+        this.activeTimer !== null &&
+        persisted.taskId === this.activeTimer.taskId &&
+        persisted.startedAtMs === this.activeTimer.startedAtMs &&
+        persisted.accumulatedMs === this.activeTimer.accumulatedMs &&
+        persisted.paused === this.activeTimer.paused);
+    if (same) {
+      return false;
+    }
+    this.activeTimer = persisted;
+    this.deps.onActiveTimerChanged?.(this.activeTimer);
+    this.pushState();
+    return true;
+  }
+
   public async startTimerForTask(input: StartTaskTimerInput): Promise<void> {
     if (this.activeTimer && this.activeTimer.taskId !== input.taskId) {
       const choice = await vscode.window.showWarningMessage(

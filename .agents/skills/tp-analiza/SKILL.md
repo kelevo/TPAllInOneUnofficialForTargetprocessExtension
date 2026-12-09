@@ -10,7 +10,7 @@ Ejecutar un análisis profundo previo a la especificación (*pre-spec*) y triaje
 
 ## Reglas de Seguridad (Cero Escrituras)
 - Esta skill es **100% de lectura y análisis** y **SIEMPRE está autorizada para ejecutarse** usando el servidor MCP `targetprocess-readonly` (`tp_get_entity_detail`, `tp_get_tree`, `tp_search_backlog`).
-- El modo solo lectura (`GET`) **no bloquea** esta skill: únicamente prohíbe modificar Targetprocess (no realizar `POST`, `PUT` ni `DELETE`). Si una llamada MCP falla, reporta el error concreto (credenciales faltantes, HTTP 401/403 o entidad `#ID` no encontrada) y sugiere ejecutar `TP: Configurar Conexión` en el IDE.
+- El modo solo lectura (`GET`) **no bloquea** esta skill: únicamente prohíbe modificar Targetprocess (no realizar `POST`, `PUT` ni `DELETE`). Si el servidor MCP `targetprocess-readonly` no aparece conectado en esta sesión, indica al usuario ejecutar en la extensión **Engrane → Verificar / Reparar servidor MCP** y luego en Antigravity **Opciones (`...`) → MCP Servers → Refresh**.
 
 ## Procedimiento
 1. Obtén el `#ID` numérico indicado por el usuario.
