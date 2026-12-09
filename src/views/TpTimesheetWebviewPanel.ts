@@ -38,7 +38,7 @@ export interface TimesheetPanelState {
   readonly errorMessage: string | null;
 }
 
-const DEFAULT_KINDS: readonly TpTimesheetEntityKind[] = ['Task', 'UserStory', 'Bug'];
+const DEFAULT_KINDS: readonly TpTimesheetEntityKind[] = ['Task', 'Bug'];
 
 /**
  * Panel de tabla semanal completa (7 días: Lun..Dom) en el área del editor.
@@ -138,8 +138,10 @@ export class TpTimesheetWebviewPanel implements vscode.Disposable {
       ]);
 
       this.rawTimeEntries = entries;
-      this.assignedItems = assigned.filter((item) =>
-        item.assignees.some((assignee) => assignee.id === user.id)
+      this.assignedItems = assigned.filter(
+        (item) =>
+          item.assignees.length === 0 ||
+          item.assignees.some((assignee) => assignee.id === user.id)
       );
     } catch (error) {
       const sanitized = sanitizeErrorMessage(error, [credentials.apiKey]);

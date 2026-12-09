@@ -413,11 +413,12 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
 
     .type-badge {
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 2px 7px;
-      border-radius: 4px;
-      background: var(--tp-badge-bg);
-      color: var(--tp-badge-fg);
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 45%, var(--tp-border));
+      background: color-mix(in srgb, var(--tp-accent) 14%, transparent);
+      color: var(--tp-fg);
       display: inline-block;
       text-transform: uppercase;
     }
@@ -869,7 +870,7 @@ export function buildTimesheetWebviewHtml(options: TimesheetHtmlOptions): string
         { kind: 'Task', label: 'Tasks' },
         { kind: 'UserStory', label: 'User Stories' }
       ];
-      const enabled = new Set(state.enabledKinds || ['Task', 'UserStory', 'Bug']);
+      const enabled = new Set(state.enabledKinds || ['Task', 'Bug']);
       els.kindFilters.innerHTML = allKinds.map((k) =>
         '<label class="kind-check">' +
           '<input type="checkbox" data-kind="' + k.kind + '"' + (enabled.has(k.kind) ? ' checked' : '') + ' />' +

@@ -220,7 +220,7 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
 
   private timesheetLoaded = false;
   private timesheetWeekStartIso: string = getWeekMondayIso();
-  private timesheetKinds: TpTimesheetEntityKind[] = ['Task'];
+  private timesheetKinds: TpTimesheetEntityKind[] = ['Task', 'Bug'];
   private timesheetEntries: TpTimeEntry[] = [];
   private timesheetAssignedItems: TpActivityItem[] = [];
 
@@ -549,7 +549,7 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       }
 
       case 'openFullTimesheet':
-        await this.deps.onOpenFullTimesheet?.(this.timesheetWeekStartIso, ['Task', 'UserStory', 'Bug']);
+        await this.deps.onOpenFullTimesheet?.(this.timesheetWeekStartIso, ['Task', 'Bug']);
         return;
 
       case 'exportMonthlyTimesheet':
@@ -841,7 +841,7 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
             name: 'Asignadas',
             isFavorite: false,
             isRemoteFavorite: false,
-            entityTypes: ['Task'],
+            entityTypes: ['Task', 'Bug'],
             source: 'fallback-virtual',
             presetFilter: { userId: 'ME' }
           },
@@ -850,8 +850,10 @@ export class TpSidebarWebviewProvider implements vscode.WebviewViewProvider {
       ]);
 
       this.timesheetEntries = entries;
-      this.timesheetAssignedItems = assigned.filter((item) =>
-        item.assignees.some((assignee) => assignee.id === user.id)
+      this.timesheetAssignedItems = assigned.filter(
+        (item) =>
+          item.assignees.length === 0 ||
+          item.assignees.some((assignee) => assignee.id === user.id)
       );
       this.timesheetLoaded = true;
     } catch (error) {

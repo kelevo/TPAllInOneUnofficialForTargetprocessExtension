@@ -826,7 +826,7 @@ export class TargetprocessClient {
       kinds.map(async (kind) => {
         const includeSpec = this.buildListIncludeSpec(kind);
         const minimalIncludeSpec =
-          '[Id,Name,EntityState[Name],Project[Id,Name],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
+          '[Id,Name,EntityState[Name],Project[Id,Name],Assignments[GeneralUser[Id,FullName]],Progress,TimeSpent,TimeRemain,Effort,CreateDate,ModifyDate]';
 
         let rawItems: TpRawEntity[];
         try {
@@ -836,7 +836,7 @@ export class TargetprocessClient {
             whereClause,
             includeSpec,
             token,
-            2,
+            5,
             'ModifyDate'
           );
         } catch (error) {
@@ -850,7 +850,7 @@ export class TargetprocessClient {
               whereClause,
               minimalIncludeSpec,
               token,
-              2,
+              5,
               'ModifyDate'
             );
           } else {
